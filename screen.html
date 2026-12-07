@@ -628,7 +628,10 @@
   /* 房间号：手机端与大屏通过这个公共频道实时同步入场名单 */
   var ROOM = 'ctrip-sjh-20261202-h3k9';
   var NT = 'https://ntfy.sh/' + ROOM;
+  var NTR = NT + '-res';
   var ENTRY_URL = 'https://zxyang2026.github.io/lottery-entry/';
+  var LS_POOL = 'lottery-pool-v1';
+  var LS_WINS = 'lottery-wins-v1';
 
   /* 入场通道：lan = 随包附带的本地小服务（同域 api，最稳）；ntfy = 公网中转 */
   var MODE = 'ntfy';
@@ -998,6 +1001,7 @@
 
     burst();
     renderAll();
+    persist();
     publishResults();
   }
 
@@ -1029,6 +1033,7 @@
     S.recent.unshift(name);
     S.recent = S.recent.slice(0, 12);
     renderJoin();
+    persist();
     if (!silent) toast(name + ' 已加入抽奖池');
     return true;
   }
@@ -1038,6 +1043,78 @@
       var parts = line.split(/[\s,，、\t]+/).filter(Boolean);
       return parts.length ? { name: parts[0], dept: parts.slice(1).join(' ') } : null;
     }).filter(Boolean);
+  }
+
+  /* ---------------- 本地存档（防误刷新） ---------------- */
+
+  function persist() {
+    try {
+      var pool = S.pool.map(function (p) { return { name: p.name, dept: p.dept, key: p.key }; });
+      localStorage.setItem(LS_POOL, JSON.stringify(pool));
+      var wins = [];
+      S.prizes.forEach(function (ps, r) {
+        ps.forEach(function (p, i) { if (p.winner) wins.push({ r: r + 1, i: i + 1, n: p.winner }); });
+      });
+      localStorage.setItem(LS_WINS, JSON.stringify(wins));
+    } catch (e) {}
+  }
+
+  function restore() {
+    try {
+      var pool = JSON.parse(localStorage.getItem(LS_POOL) || '[]');
+      (Array.isArray(pool) ? pool : []).forEach(function (p) {
+        if (!p || !p.name) return;
+        S.pool.push({ name: String(p.name).slice(0, 16), dept: String(p.dept || '').slice(0, 24), key: keyOf(p.name), src: 'local' });
+      });
+      var wins = JSON.parse(localStorage.getItem(LS_WINS) || '[]');
+      (Array.isArray(wins) ? wins : []).forEach(function (x) {
+        var ps = S.prizes[x.r - 1];
+        if (!ps || !ps[x.i - 1]) return;
+        ps[x.i - 1].winner = x.n;
+        S.won[keyOf(x.n)] = true;
+      });
+    } catch (e) {}
+  }
+
+  function applyResults(list) {
+    (list || []).forEach(function (x) {
+      var ps = S.prizes[x.r - 1];
+      if (!ps || !ps[x.i - 1]) return;
+      ps[x.i - 1].winner = x.n;
+      S.won[keyOf(x.n)] = true;
+    });
+    renderAll();
+  }
+
+  /* 从 ntfy 频道缓存回放历史，刷新或换浏览器后重建名单与中奖结果 */
+  function backfill() {
+    fetch(NT + '/json?poll=1&since=all', { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (txt) {
+        var arr = String(txt || '').split(String.fromCharCode(10)).filter(Boolean)
+          .map(function (l) { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+        arr.forEach(handleMsg);
+        S.recent = S.pool.slice(-12).map(function (p) { return p.name; }).reverse();
+        renderJoin();
+        if (!S.rolling) { renderPrizes(); renderMeta(); }
+        renderWinList();
+        persist();
+      })
+      .catch(function () {});
+    fetch(NTR + '/json?poll=1&since=all', { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (txt) {
+        var arr = String(txt || '').split(String.fromCharCode(10)).filter(Boolean)
+          .map(function (l) { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+        arr.forEach(function (d) {
+          if (!d || d.event !== 'message') return;
+          var t = String(d.message || '').trim();
+          if (t.indexOf('LOTTERY:') === 0) t = t.slice(8);
+          try { var o = JSON.parse(t); if (o && Array.isArray(o.list)) applyResults(o.list); } catch (e) {}
+        });
+        persist();
+      })
+      .catch(function () {});
   }
 
   /* ---------------- 实时入场 ---------------- */
@@ -1348,6 +1425,7 @@
       });
       showIdle();
       renderAll();
+      persist();
       publishResults();
       toast('本轮开奖已重置');
     });
@@ -1373,6 +1451,7 @@
       $('nameInput').value = '';
       renderJoin();
       renderAll();
+      persist();
       toast('名单已替换为 ' + S.pool.length + ' 人');
     });
 
@@ -1394,6 +1473,7 @@
       S.pool = [];
       S.recent = [];
       renderJoin();
+      persist();
       if (MODE === 'lan') fetch('./api/roster/reset', { method: 'POST' }).catch(function () {});
       toast('抽奖名单已清空');
     });
@@ -1417,6 +1497,7 @@
       S.prizes.forEach(function (ps) { ps.forEach(function (p) { p.winner = null; }); });
       showIdle();
       renderAll();
+      persist();
       publishResults();
       toast('全部中奖记录已清空');
     });
@@ -1541,6 +1622,7 @@
 
   function init() {
     sizeFx();
+    restore();
     bind();
     initJoin();
     renderPrizes();
@@ -1564,6 +1646,7 @@
     renderMode();
     probeLan().then(function (lan) {
       connect();
+      backfill();
       renderQR();
       renderMode();
       startResultPoll();

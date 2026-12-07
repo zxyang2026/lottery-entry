@@ -1075,11 +1075,16 @@
       });
       var wins = JSON.parse(localStorage.getItem(LS_WINS) || '[]');
       (Array.isArray(wins) ? wins : []).forEach(function (x) {
-        if (Array.isArray(x.removedWins)) { x.removedWins.forEach(function (k) { S.removedWins[k] = true; }); return; }
+        if (Array.isArray(x.removedWins)) { x.removedWins.forEach(function (k) { S.removedWins[k] = true; }); }
+      });
+      (Array.isArray(wins) ? wins : []).forEach(function (x) {
+        if (!x || Array.isArray(x.removedWins) || !x.n) return;
+        var k = keyOf(x.n);
+        if (S.removedWins[k]) return;
         var ps = S.prizes[x.r - 1];
         if (!ps || !ps[x.i - 1]) return;
         ps[x.i - 1].winner = x.n;
-        S.won[keyOf(x.n)] = true;
+        S.won[k] = true;
       });
     } catch (e) {}
   }

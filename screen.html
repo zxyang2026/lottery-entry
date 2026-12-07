@@ -626,7 +626,7 @@
   'use strict';
 
   /* 房间号：手机端与大屏通过这个公共频道实时同步入场名单 */
-  var ROOM = 'ctrip-sjh-20261202-h3k9';
+  var ROOM = 'ctrip-sjh-20261207-m2q8';
   var NT = 'https://ntfy.sh/' + ROOM;
   var NTR = NT + '-res';
   var ENTRY_URL = 'https://zxyang2026.github.io/lottery-entry/';
@@ -1085,7 +1085,14 @@
   }
 
   function applyResults(list) {
-    (list || []).forEach(function (x) {
+    list = list || [];
+    if (!list.length) {
+      S.prizes.forEach(function (ps) { ps.forEach(function (p) { p.winner = null; }); });
+      S.won = Object.create(null);
+      renderAll();
+      return;
+    }
+    list.forEach(function (x) {
       var ps = S.prizes[x.r - 1];
       if (!ps || !ps[x.i - 1]) return;
       var k = keyOf(x.n);

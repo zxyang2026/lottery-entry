@@ -650,7 +650,9 @@
     polling: false,
     revealIdx: null,
     customUrl: '',
-    lastPoll: Math.floor(Date.now() / 1000)
+    lastPoll: Math.floor(Date.now() / 1000),
+    removed: Object.create(null),
+    removedWins: Object.create(null)
   };
 
   var QR_OVERRIDE = null;
@@ -1026,6 +1028,7 @@
     name = String(name || '').trim().slice(0, 16);
     if (!name) return false;
     var key = keyOf(name);
+    if (S.removed[key]) return false;
     for (var i = 0; i < S.pool.length; i++) {
       if (S.pool[i].key === key) return false;
     }
@@ -1050,11 +1053,13 @@
   function persist() {
     try {
       var pool = S.pool.map(function (p) { return { name: p.name, dept: p.dept, key: p.key }; });
+      pool.push({ removed: Object.keys(S.removed) });
       localStorage.setItem(LS_POOL, JSON.stringify(pool));
       var wins = [];
       S.prizes.forEach(function (ps, r) {
         ps.forEach(function (p, i) { if (p.winner) wins.push({ r: r + 1, i: i + 1, n: p.winner }); });
       });
+      wins.push({ removedWins: Object.keys(S.removedWins) });
       localStorage.setItem(LS_WINS, JSON.stringify(wins));
     } catch (e) {}
   }
@@ -1063,11 +1068,14 @@
     try {
       var pool = JSON.parse(localStorage.getItem(LS_POOL) || '[]');
       (Array.isArray(pool) ? pool : []).forEach(function (p) {
-        if (!p || !p.name) return;
+        if (!p) return;
+        if (Array.isArray(p.removed)) { p.removed.forEach(function (k) { S.removed[k] = true; }); return; }
+        if (!p.name) return;
         S.pool.push({ name: String(p.name).slice(0, 16), dept: String(p.dept || '').slice(0, 24), key: keyOf(p.name), src: 'local' });
       });
       var wins = JSON.parse(localStorage.getItem(LS_WINS) || '[]');
       (Array.isArray(wins) ? wins : []).forEach(function (x) {
+        if (Array.isArray(x.removedWins)) { x.removedWins.forEach(function (k) { S.removedWins[k] = true; }); return; }
         var ps = S.prizes[x.r - 1];
         if (!ps || !ps[x.i - 1]) return;
         ps[x.i - 1].winner = x.n;
@@ -1080,8 +1088,10 @@
     (list || []).forEach(function (x) {
       var ps = S.prizes[x.r - 1];
       if (!ps || !ps[x.i - 1]) return;
+      var k = keyOf(x.n);
+      if (S.removedWins[k]) return;
       ps[x.i - 1].winner = x.n;
-      S.won[keyOf(x.n)] = true;
+      S.won[k] = true;
     });
     renderAll();
   }
@@ -1420,7 +1430,7 @@
       if (S.rolling) stopRoll();
       S.revealIdx = null;
       curPrizes().forEach(function (p) {
-        if (p.winner) delete S.won[keyOf(p.winner)];
+        if (p.winner) { S.removedWins[keyOf(p.winner)] = true; delete S.won[keyOf(p.winner)]; }
         p.winner = null;
       });
       showIdle();
@@ -1433,7 +1443,7 @@
     $('btnImport').addEventListener('click', function () {
       var list = parseNames($('nameInput').value);
       var n = 0;
-      list.forEach(function (p) { if (addPerson(p.name, p.dept, true)) n++; });
+      list.forEach(function (p) { S.removed[keyOf(p.name)] = false; if (addPerson(p.name, p.dept, true)) n++; });
       toast(n ? '已加入 ' + n + ' 位嘉宾' : '没有新的名字可加入');
       $('nameInput').value = '';
       renderJoin();
@@ -1442,6 +1452,10 @@
     $('btnReplace').addEventListener('click', function () {
       var list = parseNames($('nameInput').value);
       if (!list.length) { toast('请先粘贴名单'); return; }
+      var keep = {};
+      list.forEach(function (p) { keep[keyOf(p.name)] = true; S.removed[keyOf(p.name)] = false; });
+      S.pool.forEach(function (p) { if (!keep[p.key]) S.removed[p.key] = true; });
+      S.prizes.forEach(function (ps) { ps.forEach(function (p) { if (p.winner) S.removedWins[keyOf(p.winner)] = true; }); });
       S.pool = [];
       S.won = Object.create(null);
       S.prizes.forEach(function (ps) { ps.forEach(function (p) { p.winner = null; }); });
@@ -1463,13 +1477,14 @@
       var n = 0;
       sample.forEach(function (s) {
         var p = parseNames(s)[0];
-        if (p && addPerson(p.name, p.dept, true)) n++;
+        if (p) { S.removed[keyOf(p.name)] = false; if (addPerson(p.name, p.dept, true)) n++; }
       });
       toast('已载入 ' + n + ' 位示例嘉宾');
       renderJoin();
     });
 
     confirmTwice($('btnClearPool'), '清空名单', function () {
+      S.pool.forEach(function (p) { S.removed[p.key] = true; });
       S.pool = [];
       S.recent = [];
       renderJoin();
@@ -1492,6 +1507,7 @@
     });
 
     confirmTwice($('btnResetWins'), '清空全部中奖', function () {
+      S.prizes.forEach(function (ps) { ps.forEach(function (p) { if (p.winner) S.removedWins[keyOf(p.winner)] = true; }); });
       S.won = Object.create(null);
       S.revealIdx = null;
       S.prizes.forEach(function (ps) { ps.forEach(function (p) { p.winner = null; }); });

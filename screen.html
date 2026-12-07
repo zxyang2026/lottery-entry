@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" as="image" href="bg.jpg">
+<meta name="description" content="携程商家会现场抽奖大屏：两轮各 5 个奖品，微信扫码入场，滚动开奖。">
+<title>携程商家会 · 幸运抽奖</title>
+<style>
+  :root{
+    --ink:#0b2d5b;
+    --ink-2:#164a8a;
+    --muted:#4f739f;
+    --line:rgba(18,66,130,.14);
+    --line-strong:rgba(18,66,130,.28);
+    --gold:#f5a623;
+    --gold-2:#e8890c;
+    --gold-ink:#9a5a00;
+    --blue:#1f7cff;
+    --blue-2:#1559c7;
+    --shadow:0 18px 46px rgba(16,58,116,.15);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;height:100%}
+  body{
+    color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Source Han Sans CN",system-ui,-apple-system,sans-serif;
+    background:#4a9fdd url("bg.jpg") center center / cover no-repeat fixed;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 24%,
+      rgba(255,255,255,0) 76%, rgba(255,255,255,.18) 100%);
+  }
+
+  /* ---------- 大屏 ---------- */
+  #screen{
+    position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;
+    padding:clamp(14px,1.5vw,30px) clamp(16px,2vw,44px) clamp(10px,1vw,20px);
+    gap:clamp(10px,1.2vh,20px);
+  }
+  .topbar{display:flex;align-items:center;gap:clamp(16px,2vw,36px);flex:0 0 auto}
+  .brand{display:flex;align-items:center;gap:clamp(10px,1vw,18px);min-width:0}
+  .logo{
+    width:clamp(40px,3.4vw,64px);height:clamp(40px,3.4vw,64px);border-radius:16px;
+    display:grid;place-items:center;font-weight:800;letter-spacing:-1px;
+    font-size:clamp(13px,1.05vw,20px);color:#fff;
+    background:linear-gradient(145deg,#2f8cff,#1657d8);
+    box-shadow:0 10px 26px rgba(31,110,255,.38), inset 0 1px 0 rgba(255,255,255,.45);
+    flex:0 0 auto;
+  }
+  .titles{min-width:0}
+  .titles h1{
+    margin:0;font-size:clamp(20px,2.05vw,38px);font-weight:800;letter-spacing:.02em;
+    color:#fff;text-shadow:0 2px 12px rgba(6,40,90,.35);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .titles p{
+    margin:.35em 0 0;color:rgba(255,255,255,.86);font-size:clamp(11px,1vw,17px);
+    letter-spacing:.06em;text-shadow:0 1px 8px rgba(6,40,90,.3);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+
+  .rounds{
+    display:flex;gap:8px;margin-left:auto;padding:5px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.55);
+    box-shadow:0 8px 22px rgba(16,58,116,.1);backdrop-filter:blur(10px);
+  }
+  .round-tab{
+    appearance:none;border:0;cursor:pointer;border-radius:999px;padding:.6em 1.5em;
+    background:transparent;color:var(--muted);font:inherit;font-weight:700;
+    font-size:clamp(13px,1.1vw,19px);letter-spacing:.08em;transition:.22s;
+  }
+  .round-tab:hover{color:var(--ink-2)}
+  .round-tab.active{
+    color:#3b2400;background:linear-gradient(135deg,#ffd27a,var(--gold));
+    box-shadow:0 8px 20px rgba(229,150,20,.32);
+  }
+  .tools{display:flex;gap:8px}
+  .tools button{
+    width:clamp(34px,2.6vw,46px);height:clamp(34px,2.6vw,46px);border-radius:12px;
+    border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.62);
+    color:var(--muted);font-size:clamp(15px,1.2vw,20px);cursor:pointer;transition:.2s;
+    box-shadow:0 8px 20px rgba(16,58,116,.08);
+  }
+  .tools button:hover{color:var(--ink);background:rgba(255,255,255,.9)}
+
+  .layout{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,23vw);
+    gap:clamp(14px,1.5vw,30px);min-height:0}
+
+  .stage{display:flex;flex-direction:column;min-height:0;gap:clamp(10px,1.2vh,18px)}
+  .stage-head{display:flex;align-items:baseline;gap:16px}
+  .stage-head .badge{
+    font-size:clamp(12px,1vw,17px);letter-spacing:.22em;color:var(--gold-ink);
+    border:1px solid rgba(196,124,16,.32);background:rgba(255,255,255,.55);
+    border-radius:999px;padding:.35em 1em;
+  }
+  .stage-head .count{font-size:clamp(11px,.95vw,16px);color:#12395f;letter-spacing:.1em;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+  .btn-mini{
+    margin-left:auto;appearance:none;cursor:pointer;font:inherit;
+    font-size:clamp(11px,.9vw,15px);color:#2b5687;
+    border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.62);
+    border-radius:9px;padding:.5em 1em;transition:.2s;
+  }
+  .btn-mini:hover{color:var(--ink);background:rgba(255,255,255,.85)}
+  .btn-mini.armed{color:#b3261e;border-color:rgba(200,60,50,.45);background:rgba(255,235,232,.85)}
+
+  .prizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1vw,18px)}
+  .prize{
+    position:relative;overflow:hidden;border-radius:16px;padding:clamp(10px,1.1vw,20px);
+    text-align:center;
+    border:1px solid rgba(255,255,255,.9);
+    background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.68));
+    box-shadow:0 12px 30px rgba(16,58,116,.10);
+    justify-content:center;
+    display:flex;flex-direction:column;gap:.2em;min-height:clamp(170px,24vh,290px);
+    transition:border-color .3s, box-shadow .3s, transform .3s;
+  }
+  .prize .gift{height:clamp(120px,20vh,200px);width:auto;max-width:94%;object-fit:contain;
+    margin:clamp(6px,.9vh,12px) auto 2px;display:block;
+    filter:drop-shadow(0 8px 14px rgba(16,58,116,.16))}
+  .prize .p-idx{
+    position:absolute;top:clamp(9px,.9vw,15px);left:clamp(10px,1vw,16px);
+    font-size:clamp(10px,.8vw,13px);letter-spacing:.2em;color:rgba(70,110,160,.6);
+    font-weight:700;
+  }
+  .prize .p-name{
+    font-size:clamp(14px,1.15vw,22px);font-weight:800;letter-spacing:.04em;
+    color:var(--ink);border-radius:6px;outline:none;
+  }
+  .prize .p-name[contenteditable="true"]{
+    background:rgba(31,124,255,.1);box-shadow:0 0 0 1px rgba(31,124,255,.45);
+    padding:0 .2em;
+  }
+  .prize .p-win{
+    font-size:clamp(18px,1.55vw,27px);font-weight:800;color:#b8760a;
+    letter-spacing:.02em;line-height:1.2;width:100%;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .prize .p-win.pending{
+    font-size:clamp(14px,1.15vw,20px);font-weight:600;color:#8aa3c0;letter-spacing:.06em;
+  }
+  .prize .p-sep{
+    width:24px;height:2px;border-radius:2px;margin:7px auto 6px;
+    background:linear-gradient(90deg,#ffd27a,#e8890c);opacity:.95;
+  }
+  .prize.next{
+    border-color:rgba(245,166,35,.75);
+    box-shadow:0 0 0 1px rgba(245,166,35,.25), 0 14px 34px rgba(229,150,20,.18);
+  }
+  .prize.next::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(120deg,transparent 30%,rgba(255,205,120,.30) 50%,transparent 70%);
+    transform:translateX(-100%);animation:sheen 3.2s ease-in-out infinite;
+  }
+  @keyframes sheen{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+  .prize.won{
+    border-color:rgba(245,166,35,.7);
+    background:linear-gradient(180deg,rgba(255,246,226,.95),rgba(255,236,205,.85));
+  }
+  .prize.won .p-win{color:#b8760a}
+  .prize .p-hotel{font-size:clamp(11px,.9vw,14px);color:#b3261e;letter-spacing:.02em;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}
+  .prize.won .p-win{font-size:clamp(18px,1.55vw,27px)}
+
+  .draw{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;min-height:0;gap:clamp(6px,1vh,16px);position:relative}
+  .prize-label{
+    font-size:clamp(12px,1.05vw,18px);letter-spacing:.24em;color:#8a4f00;
+    text-transform:uppercase;text-shadow:0 1px 0 rgba(255,255,255,.7);
+  }
+  .roll-name{
+    font-size:clamp(44px,7.4vw,140px);font-weight:900;line-height:1.05;
+    letter-spacing:.03em;max-width:96%;word-break:break-all;
+    background:linear-gradient(180deg,#0b2d5b 8%,#1c5aa8 55%,#2f7fe0);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 0 rgba(255,255,255,.55)) drop-shadow(0 12px 26px rgba(20,80,160,.18));
+    transition:.18s;
+  }
+  .roll-name.win{
+    background:linear-gradient(180deg,#b4530a 4%,#e8890c 48%,#f7ae2c 96%);
+    -webkit-background-clip:text;background-clip:text;
+    filter:drop-shadow(0 3px 0 rgba(255,255,255,.7)) drop-shadow(0 12px 30px rgba(220,140,20,.28));
+    animation:pop .55s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes pop{0%{transform:scale(.82)}100%{transform:scale(1)}}
+  body.rolling .roll-name{filter:drop-shadow(0 0 22px rgba(47,127,224,.35))}
+  .stage-mid{width:100%;min-height:clamp(190px,24vh,290px);display:flex;align-items:center;justify-content:center}
+  .win-row{display:flex;justify-content:center;align-items:stretch;gap:clamp(8px,.9vw,16px);
+    width:min(94%,1050px);margin:clamp(6px,.8vh,12px) 0}
+  .win-card{flex:1 1 0;min-width:0;background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.8));
+    border:1px solid rgba(255,255,255,.95);border-radius:18px;padding:clamp(10px,1.2vh,18px) 6px;
+    display:flex;flex-direction:column;align-items:center;gap:7px;
+    box-shadow:0 12px 30px rgba(16,58,116,.14);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+  .win-card .wi{font-size:clamp(10px,.8vw,13px);letter-spacing:.2em;color:rgba(70,110,160,.55);font-weight:700}
+  .win-card .wn{font-size:clamp(17px,1.45vw,26px);font-weight:800;color:#0b2d5b;max-width:100%;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .win-card .wh{font-size:clamp(11px,.92vw,15px);color:#4f739f;max-width:100%;padding:0 6px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .win-card .wp{font-size:clamp(10px,.8vw,13px);color:#9a5a00;letter-spacing:.06em;margin-top:2px}
+  .roll-hint{font-size:clamp(11px,.95vw,16px);color:#2b5687;letter-spacing:.14em;min-height:1.4em}
+
+  .btn-draw{
+    margin-top:clamp(6px,1vh,18px);appearance:none;cursor:pointer;border:0;
+    padding:.72em 2.6em;border-radius:999px;font:inherit;
+    font-size:clamp(16px,1.45vw,28px);font-weight:800;letter-spacing:.18em;color:#3b2400;
+    background:linear-gradient(135deg,#ffd98f,#f7b23c 45%,var(--gold-2));
+    box-shadow:0 16px 34px rgba(229,150,20,.35), inset 0 1px 0 rgba(255,255,255,.7);
+    transition:transform .15s, box-shadow .2s, filter .2s;
+  }
+  .btn-draw:hover{transform:translateY(-2px);box-shadow:0 20px 42px rgba(229,150,20,.42), inset 0 1px 0 rgba(255,255,255,.7)}
+  .btn-draw:active{transform:translateY(0) scale(.985)}
+  .btn-draw.is-stop{
+    color:#fff;background:linear-gradient(135deg,#ff8a6b,#e6432b);
+    box-shadow:0 16px 34px rgba(230,67,43,.35);
+  }
+  .btn-draw:disabled{filter:grayscale(.35) brightness(.92);cursor:default;transform:none}
+
+  .winners-wrap{display:flex;align-items:center;gap:clamp(10px,1vw,18px);min-height:clamp(30px,4vh,52px)}
+  .winners-label{flex:0 0 auto;font-size:clamp(11px,.85vw,14px);letter-spacing:.18em;color:#2b5687}
+  .winners{display:flex;flex-wrap:wrap;gap:clamp(6px,.6vw,10px);align-content:center;min-width:0}
+  .winners .empty{font-size:clamp(11px,.85vw,14px);color:#3c6694;letter-spacing:.08em}
+  .wchip{
+    display:inline-flex;align-items:center;gap:.6em;border-radius:999px;
+    border:1px solid rgba(245,166,35,.5);background:rgba(255,251,242,.9);
+    padding:.4em 1em;font-size:clamp(11px,.92vw,16px);animation:pop .4s ease;
+    box-shadow:0 6px 16px rgba(16,58,116,.08);
+  }
+  .wchip i{font-style:normal;color:var(--gold-ink);font-weight:700;letter-spacing:.06em}
+  .wchip b{color:var(--ink);font-weight:700}
+
+  /* ---------- 二维码面板 ---------- */
+  .qrpanel{
+    border-radius:20px;border:1px solid rgba(255,255,255,.9);
+    padding:clamp(12px,1.1vw,22px);
+    background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(255,255,255,.8));
+    box-shadow:var(--shadow);
+    display:flex;flex-direction:column;align-items:center;gap:clamp(8px,.9vh,14px);
+    min-height:0;
+  }
+  .qr-title{font-size:clamp(14px,1.1vw,20px);font-weight:800;letter-spacing:.14em;color:var(--gold-ink)}
+  .qr-box{
+    width:100%;aspect-ratio:1/1;background:#fff;border-radius:14px;padding:3.2%;
+    box-shadow:0 10px 26px rgba(16,58,116,.16);border:1px solid rgba(18,66,130,.08);
+  }
+  #qrcode{width:100%;height:100%}
+  #qrcode svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+  .qr-sub{font-size:clamp(11px,.85vw,15px);color:var(--muted);letter-spacing:.06em;text-align:center;line-height:1.5}
+  .join-count{font-size:clamp(12px,.95vw,16px);color:var(--muted);letter-spacing:.08em}
+  .join-count b{font-size:1.7em;color:var(--ink);font-weight:900;margin-right:.2em;font-variant-numeric:tabular-nums}
+  .chips{width:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;overflow:hidden}
+  .chip{
+    font-size:clamp(10px,.8vw,13px);border-radius:999px;padding:.35em .8em;
+    background:rgba(31,124,255,.10);border:1px solid rgba(31,124,255,.22);color:#16509b;
+    animation:pop .4s ease;
+  }
+  .qr-steps{
+    width:100%;display:flex;flex-direction:column;gap:clamp(7px,.9vh,14px);
+    border-top:1px solid var(--line);padding-top:clamp(10px,1.2vh,18px);
+  }
+  .qr-steps div{display:flex;align-items:center;gap:.8em;font-size:clamp(11px,.9vw,15px);color:#1b477e}
+  .qr-steps b{
+    flex:0 0 auto;width:1.9em;height:1.9em;border-radius:50%;display:grid;place-items:center;
+    font-size:.82em;color:#3b2400;background:linear-gradient(135deg,#ffd27a,var(--gold));
+  }
+  .qr-zoom-tip{color:#c07a10;font-weight:700;letter-spacing:.04em}
+  .qr-box-off{background:rgba(255,255,255,.6);border:1px dashed rgba(200,60,50,.35);display:grid;place-items:center;box-shadow:none}
+  .qr-off{text-align:center;font-size:13px;line-height:1.9;color:#b3261e;font-weight:700}
+  .qr-off span{font-weight:400;font-size:12px}
+  .qr-warn{width:100%;font-size:12px;line-height:1.6;color:#b3261e;background:rgba(255,235,232,.9);
+    border:1px solid rgba(200,60,50,.3);border-radius:8px;padding:7px 10px;text-align:center}
+  .qr-foot{margin-top:auto;font-size:clamp(10px,.75vw,12px);color:rgba(79,115,159,.8);letter-spacing:.05em;text-align:center}
+
+  /* ---------- 全屏二维码 ---------- */
+  #qrFull{
+    position:fixed;inset:0;z-index:70;background:rgba(255,255,255,.99);
+    display:grid;place-items:center;cursor:zoom-out;
+  }
+  .qrf-inner{display:flex;flex-direction:column;align-items:center;gap:clamp(10px,1.4vh,20px)}
+  .qrf-title{font-size:clamp(16px,1.5vw,26px);font-weight:800;letter-spacing:.18em;color:var(--gold-ink)}
+  #qrFullCode{
+    width:min(70vmin,820px);height:min(70vmin,820px);background:#fff;
+    padding:14px;border-radius:18px;box-shadow:0 24px 70px rgba(16,58,116,.18);
+  }
+  #qrFullCode svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+  .qrf-url{font-size:13px;color:#2b5687;word-break:break-all;max-width:82vw;text-align:center}
+  .qrf-hint{font-size:12px;color:#7c95b5;letter-spacing:.08em}
+  body.fs .qrpanel{display:none}
+  body.fs .layout{grid-template-columns:minmax(0,1fr)}
+  body.qr-open #screen{visibility:hidden}
+  body.qr-open #fx{display:none}
+
+  /* ---------- 设置抽屉 ---------- */
+  .drawer{position:fixed;inset:0;z-index:60;pointer-events:none}
+  .drawer .mask{
+    position:absolute;inset:0;background:rgba(10,40,80,.32);opacity:0;transition:.28s;
+    backdrop-filter:blur(2px);
+  }
+  .drawer .panel{
+    position:absolute;top:0;right:0;bottom:0;width:min(460px,92vw);
+    background:#f7fbff;border-left:1px solid rgba(18,66,130,.12);
+    transform:translateX(102%);transition:transform .3s cubic-bezier(.3,1,.4,1);
+    display:flex;flex-direction:column;box-shadow:-20px 0 50px rgba(10,40,80,.12);
+  }
+  .drawer.open{pointer-events:auto}
+  .drawer.open .mask{opacity:1}
+  .drawer.open .panel{transform:none}
+  .drawer-head{display:flex;align-items:center;padding:18px 22px;border-bottom:1px solid rgba(18,66,130,.1)}
+  .drawer-head h3{margin:0;font-size:17px;letter-spacing:.1em;color:var(--ink)}
+  .drawer-head button{
+    margin-left:auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);
+    background:#fff;color:var(--muted);font-size:20px;cursor:pointer;
+  }
+  .drawer-body{padding:18px 22px 34px;overflow:auto;display:flex;flex-direction:column;gap:22px}
+  .drawer-body h4{margin:0 0 8px;font-size:13px;letter-spacing:.16em;color:var(--gold-ink)}
+  .muted{margin:0 0 8px;font-size:12px;color:var(--muted);line-height:1.6}
+  .prize-edit{display:flex;flex-direction:column;gap:10px}
+  .pe-round{display:flex;flex-direction:column;gap:6px}
+  .pe-round span{font-size:11px;color:var(--muted);letter-spacing:.14em}
+  .pe-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .pe-row input{
+    width:100%;background:#fff;border:1px solid var(--line);border-radius:8px;
+    color:var(--ink);font:inherit;font-size:12px;padding:7px 8px;outline:none;
+  }
+  .pe-row input:focus{border-color:var(--blue)}
+  textarea{
+    width:100%;height:120px;resize:vertical;background:#fff;
+    border:1px solid var(--line);border-radius:10px;color:var(--ink);font:inherit;
+    font-size:13px;line-height:1.7;padding:10px 12px;outline:none;
+  }
+  textarea:focus{border-color:var(--blue)}
+  .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .sm{
+    appearance:none;cursor:pointer;font:inherit;font-size:12.5px;color:var(--ink-2);
+    border:1px solid var(--line);background:#fff;
+    border-radius:9px;padding:8px 14px;transition:.18s;
+  }
+  .sm:hover{border-color:var(--line-strong);background:#f2f8ff}
+  .sm.primary{background:linear-gradient(135deg,#2f8cff,var(--blue-2));border-color:transparent;color:#fff;font-weight:700}
+  .sm.danger{color:#b3261e;border-color:rgba(200,60,50,.28);background:#fff}
+  .sm.armed{color:#fff;background:#c0392b;border-color:#c0392b;font-weight:700}
+  .url-input{
+    width:100%;background:#fff;border:1px solid var(--line);border-radius:9px;
+    color:var(--ink);font:inherit;font-size:12px;padding:9px 11px;outline:none;margin-top:10px;
+  }
+  .url-input:focus{border-color:var(--blue)}
+  .url{
+    display:block;word-break:break-all;font-size:11.5px;color:var(--blue-2);
+    background:rgba(31,124,255,.07);border:1px solid rgba(31,124,255,.18);
+    border-radius:8px;padding:8px 10px;line-height:1.5;
+  }
+  .roster{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;
+    background:#fff;padding:4px 6px}
+  .roster .rrow{display:flex;justify-content:space-between;gap:10px;padding:6px 6px;
+    font-size:12.5px;border-bottom:1px dashed rgba(18,66,130,.08)}
+  .roster .rrow:last-child{border-bottom:0}
+  .roster .rname{font-weight:700;color:#0b2d5b}
+  .roster .rdept{color:#5b7ba3;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .roster .rempty{padding:12px;color:#7c95b5;font-size:12.5px;text-align:center}
+  .winlist{
+    margin:0;font:inherit;font-size:12.5px;line-height:1.8;color:#12365f;white-space:pre-wrap;
+    background:#fff;border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;min-height:60px;
+  }
+
+  /* ---------- 提示 ---------- */
+  #toast{
+    position:fixed;left:50%;bottom:7vh;transform:translate(-50%,20px);
+    background:rgba(9,32,64,.94);border:1px solid rgba(255,255,255,.18);
+    border-radius:12px;padding:12px 22px;font-size:14px;letter-spacing:.04em;
+    color:#fff;opacity:0;pointer-events:none;transition:.25s;z-index:80;
+    box-shadow:0 18px 46px rgba(0,0,0,.28);max-width:80vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+  /* ---------- 手机入场页 ---------- */
+  body.is-join{overflow:auto}
+  body.is-join::after{background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,.62) 100%)}
+  #join{position:fixed;inset:0;z-index:1;overflow:auto;display:flex;justify-content:center;
+    padding:28px 18px 40px}
+  .j-wrap{width:100%;max-width:420px;display:flex;flex-direction:column;gap:18px}
+  .j-head{text-align:center;padding:6px 0 2px}
+  .j-badge{
+    display:inline-block;font-size:12px;letter-spacing:.2em;color:var(--gold-ink);
+    border:1px solid rgba(196,124,16,.35);background:rgba(255,255,255,.7);
+    border-radius:999px;padding:5px 14px;
+  }
+  .j-head h2{margin:14px 0 8px;font-size:26px;letter-spacing:.04em;color:var(--ink)}
+  .j-head p{margin:0;font-size:13px;color:#2b5687;line-height:1.75}
+  .j-form{
+    background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.85));
+    border:1px solid rgba(255,255,255,.9);border-radius:18px;padding:20px;
+    box-shadow:var(--shadow);
+    display:flex;flex-direction:column;gap:16px;
+  }
+  .j-form label{display:flex;flex-direction:column;gap:8px;font-size:13px;color:#1b477e;letter-spacing:.06em}
+  .j-form .opt{color:var(--muted);font-size:11px}
+  .j-form input{
+    width:100%;background:#fff;border:1px solid var(--line);
+    border-radius:11px;color:var(--ink);font:inherit;font-size:16px;padding:13px 14px;outline:none;
+  }
+  .j-form input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,124,255,.14)}
+  #jBtn{
+    appearance:none;border:0;cursor:pointer;font:inherit;font-size:16px;font-weight:800;
+    letter-spacing:.18em;color:#3b2400;border-radius:12px;padding:15px;
+    background:linear-gradient(135deg,#ffd98f,#f7b23c 45%,var(--gold-2));
+    box-shadow:0 12px 26px rgba(229,150,20,.3);
+  }
+  #jBtn:disabled{filter:grayscale(.4) brightness(.92)}
+  .j-ok{
+    background:rgba(255,255,255,.92);border:1px solid rgba(70,190,130,.4);
+    border-radius:18px;padding:24px 20px;text-align:center;box-shadow:var(--shadow);
+  }
+  .j-ok .tick{
+    width:56px;height:56px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;
+    font-size:28px;color:#fff;background:linear-gradient(135deg,#57d68d,#22b06a);
+  }
+  .j-ok h3{margin:0 0 8px;font-size:20px;letter-spacing:.06em;color:var(--ink)}
+  .j-ok p{margin:0 0 16px;font-size:13px;color:#2f6b4f;line-height:1.7}
+  .j-ok .j-ghost{
+    appearance:none;cursor:pointer;font:inherit;font-size:13px;color:var(--ink-2);
+    background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 18px;
+  }
+  .j-board{
+    background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.9);
+    border-radius:18px;padding:16px 18px;box-shadow:var(--shadow);
+  }
+  .j-board-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .j-board-head>b{font-size:14px;font-weight:800;letter-spacing:.1em;color:var(--ink)}
+  .j-live{font-size:11px;color:#1f9c63;background:rgba(34,160,107,.1);
+    border:1px solid rgba(34,160,107,.25);border-radius:999px;padding:3px 10px}
+  .j-result{display:flex;flex-direction:column;gap:8px}
+  .j-empty{margin:0;font-size:12.5px;color:#4f739f;line-height:1.7}
+  .j-round{display:flex;gap:10px;align-items:flex-start}
+  .j-round>span{flex:0 0 auto;font-size:12px;color:var(--gold-ink);font-weight:700;
+    letter-spacing:.06em;padding-top:5px}
+  .j-wins{display:flex;flex-wrap:wrap;gap:6px}
+  .j-win{display:inline-flex;gap:6px;font-size:12px;padding:4px 9px;border-radius:8px;
+    background:rgba(31,124,255,.07);border:1px solid rgba(31,124,255,.16)}
+  .j-win i{font-style:normal;color:#2b5687}
+  .j-win b{color:var(--ink)}
+  .j-rules{
+    margin:0;padding:0 4px;list-style:none;display:flex;flex-direction:column;gap:8px;
+    font-size:12.5px;color:#2b5586;
+  }
+  .j-rules li::before{content:"·";color:var(--gold-2);margin-right:8px}
+  .j-err{color:#b3261e;font-size:12.5px;margin:0;min-height:1em;line-height:1.6}
+
+  body.is-join .qr-zoom-tip{display:none}
+
+  @media (max-aspect-ratio: 4/3){
+    .layout{grid-template-columns:minmax(0,1fr)}
+    .qrpanel{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= 大屏 ================= -->
+<div id="screen">
+  <header class="topbar">
+    <div class="brand">
+      <div class="titles">
+        <h1>携程商家会 · 幸运抽奖</h1>
+        <p>微信扫码入场 · 两轮惊喜 · 每轮 5 位中奖人</p>
+      </div>
+    </div>
+    <div class="rounds">
+      <button class="round-tab active" data-round="1">第一轮</button>
+      <button class="round-tab" data-round="2">第二轮</button>
+    </div>
+    <div class="tools">
+      <button id="btnFull" title="全屏 (F)">⛶</button>
+      <button id="btnSet" title="设置">⚙</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <div class="stage-head">
+        <span class="badge" id="roundBadge">第 一 轮</span>
+        <span class="count" id="roundCount">已开奖 0 / 5</span>
+        <button class="btn-mini" id="btnResetRound">重置本轮</button>
+      </div>
+
+      <div class="prizes" id="prizes"></div>
+
+      <div class="draw">
+        <div class="prize-label" id="prizeLabel">本轮第 1 位中奖人</div>
+        <div class="roll-hint" id="rollHint">扫码入场后，按空格或点击「开始抽奖」</div>
+        <button class="btn-draw" id="btnDraw">开始抽奖</button>
+      </div>
+
+    </section>
+
+    <aside class="qrpanel">
+      <div class="qr-title">微信扫码入场</div>
+      <div class="qr-box" id="qrBox" title="点击放大二维码"><div id="qrcode"></div></div>
+      <div class="qr-sub">扫码 → 填姓名 → 进入抽奖池<br><b class="qr-zoom-tip">点击二维码可放大</b></div>
+      <div class="join-count"><b id="joinCount">0</b> 人已入场</div>
+      <div class="chips" id="chips"></div>
+      <div class="qr-steps">
+        <div><b>1</b><span>微信「扫一扫」</span></div>
+        <div><b>2</b><span>填写姓名入场</span></div>
+        <div><b>3</b><span>等待大屏开奖</span></div>
+      </div>
+      <div class="qr-foot">现场 Wi-Fi 或 4G 均可，无需下载</div>
+    </aside>
+  </main>
+</div>
+
+<!-- ================= 手机入场页 ================= -->
+<div id="join" hidden>
+  <div class="j-wrap">
+    <div class="j-head">
+      <span class="j-badge">携程商家会</span>
+      <h2>入场签到 · 幸运抽奖</h2>
+      <p>填写姓名即可进入抽奖池<br>开奖在大屏进行，请留意现场</p>
+    </div>
+
+    <form class="j-form" id="joinForm" novalidate>
+      <label>姓名
+        <input id="jName" maxlength="16" placeholder="请输入姓名" autocomplete="name" enterkeyhint="done">
+      </label>
+      <label>单位 / 部门 <span class="opt">（选填）</span>
+        <input id="jDept" maxlength="24" placeholder="如：成都天府酒店">
+      </label>
+      <button type="submit" id="jBtn">确认入场</button>
+      <p class="j-err" id="jErr"></p>
+    </form>
+
+    <div class="j-ok" id="jOk" hidden>
+      <div class="tick">✓</div>
+      <h3>入场成功</h3>
+      <p id="jOkText">请在现场留意大屏，祝你好运！</p>
+    </div>
+
+    <div class="j-board" id="jBoard">
+      <div class="j-board-head"><b>中奖结果</b><span class="j-live" id="jLive">大屏开奖</span></div>
+      <div class="j-result" id="jResult"><p class="j-empty">等待大屏开奖…</p></div>
+    </div>
+
+    <ul class="j-rules">
+      <li>两轮抽奖，每轮 5 位中奖人</li>
+      <li>同一位嘉宾不重复中奖</li>
+      <li>中奖结果以大屏公布为准</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= 设置抽屉 ================= -->
+<div class="drawer" id="drawer">
+  <div class="mask" id="drawerMask"></div>
+  <div class="panel">
+    <div class="drawer-head">
+      <h3>抽奖设置</h3>
+      <button id="drawerClose">×</button>
+    </div>
+    <div class="drawer-body">
+      <section>
+        <h4>中奖人标签</h4>
+        <div class="prize-edit" id="prizeEdit"></div>
+      </section>
+
+      <section>
+        <h4>抽奖名单</h4>
+        <p class="muted">一行一位，支持「姓名」或「姓名,单位」；扫码入场的嘉宾会自动加入。</p>
+        <textarea id="nameInput" placeholder="张三&#10;李四,成都天府酒店"></textarea>
+        <div class="btn-row">
+          <button class="sm primary" id="btnImport">追加导入</button>
+          <button class="sm" id="btnReplace">替换名单</button>
+          <button class="sm" id="btnSample">载入示例</button>
+          <button class="sm danger" id="btnClearPool">清空名单</button>
+        </div>
+      </section>
+
+      <section>
+        <h4>扫码入场</h4>
+        <p class="muted">手机端入口（二维码已投在大屏右侧）</p>
+        <code class="url" id="joinUrlText"></code>
+        <p class="muted" id="modeText"></p>
+        <input class="url-input" id="customQr" placeholder="自定义二维码地址（留空则用本页地址）">
+        <div class="btn-row">
+          <button class="sm primary" id="btnApplyQr">应用地址</button>
+          <button class="sm" id="btnRelink">重新生成二维码</button>
+        </div>
+      </section>
+
+      <section>
+        <h4>已入场名单 <span id="rosterCount" style="color:#164a8a">0</span> 人</h4>
+        <p class="muted">扫码入场或导入的嘉宾，实时更新</p>
+        <div class="roster" id="rosterList"><div class="rempty">还没有人入场</div></div>
+      </section>
+
+      <section>
+        <h4>中奖名单</h4>
+        <pre class="winlist" id="winList">暂无</pre>
+        <div class="btn-row">
+          <button class="sm" id="btnCopyWin">复制中奖名单</button>
+          <button class="sm danger" id="btnResetWins">清空全部中奖</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="qrFull" hidden>
+  <div class="qrf-inner">
+    <div class="qrf-title">微信扫码入场</div>
+    <div id="qrFullCode"></div>
+    <div class="qrf-url" id="qrFullUrl"></div>
+    <div class="qrf-hint">点击任意位置关闭 · 按 Esc 也可以</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<canvas id="fx"></canvas>
+
+<script>
+(function () {
+  'use strict';
+
+  /* 房间号：手机端与大屏通过这个公共频道实时同步入场名单 */
+  var ROOM = 'ctrip-sjh-20261202-h3k9';
+  var NT = 'https://ntfy.sh/' + ROOM;
+  var ENTRY_URL = 'https://zxyang2026.github.io/lottery-entry/';
+
+  /* 入场通道：lan = 随包附带的本地小服务（同域 api，最稳）；ntfy = 公网中转 */
+  var MODE = 'ntfy';
+  var LAN_IPS = [];
+  var AUTO_URL = false;
+
+  var S = {
+    round: 1,
+    prizes: [mkPrizes(), mkPrizes()],
+    pool: [],
+    rolling: false,
+    timer: null,
+    won: Object.create(null),
+    recent: [],
+    seen: Object.create(null),
+    polling: false,
+    revealIdx: null,
+    customUrl: '',
+    lastPoll: Math.floor(Date.now() / 1000)
+  };
+
+  var QR_OVERRIDE = null;
+  try {
+    var qp = new URLSearchParams(location.search).get('qr');
+    if (qp && /^https?:\/\//i.test(qp)) QR_OVERRIDE = qp;
+  } catch (e) {}
+
+  function mkPrizes() {
+    return ['中奖人1', '中奖人2', '中奖人3', '中奖人4', '中奖人5'].map(function (n) {
+      return { name: n, winner: null };
+    });
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function curPrizes() { return S.prizes[S.round - 1]; }
+  function keyOf(n) { return String(n).trim().toLowerCase(); }
+
+  function nextIndex() {
+    var ps = curPrizes();
+    for (var i = 0; i < ps.length; i++) if (!ps[i].winner) return i;
+    return -1;
+  }
+
+  function eligible() {
+    return S.pool.filter(function (p) { return !S.won[p.key]; });
+  }
+
+  function randInt(n) {
+    if (window.crypto && crypto.getRandomValues) {
+      var a = new Uint32Array(1);
+      var limit = Math.floor(0xFFFFFFFF / n) * n;
+      var x;
+      do { crypto.getRandomValues(a); x = a[0]; } while (x >= limit);
+      return x % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+
+  /* ---------------- 渲染 ---------------- */
+
+  function renderPrizes() {
+    var host = $('prizes');
+    var ps = curPrizes();
+    var idx = nextIndex();
+    host.innerHTML = '';
+    ps.forEach(function (p, i) {
+      var el = document.createElement('div');
+      el.className = 'prize' + (p.winner ? ' won' : '') + (!p.winner && i === idx ? ' next' : '');
+
+      var idxEl = document.createElement('div');
+      idxEl.className = 'p-idx';
+      idxEl.textContent = '0' + (i + 1);
+
+      var giftEl = document.createElement('img');
+      giftEl.className = 'gift';
+      giftEl.src = 'giftbag.webp';
+      giftEl.alt = '';
+
+      var winEl = document.createElement('div');
+      winEl.className = 'p-win' + (p.winner ? '' : ' pending');
+      winEl.textContent = p.winner ? p.winner : '待开奖';
+
+      var sepEl = document.createElement('div');
+      sepEl.className = 'p-sep';
+      sepEl.hidden = !p.winner;
+
+      var hotelEl = document.createElement('div');
+      hotelEl.className = 'p-hotel';
+      hotelEl.textContent = p.winner ? deptOf(p.winner) : '';
+
+      el.appendChild(idxEl);
+      el.appendChild(giftEl);
+      el.appendChild(winEl);
+      el.appendChild(sepEl);
+      el.appendChild(hotelEl);
+      host.appendChild(el);
+    });
+  }
+
+  function editName(i, el) {
+    if (S.rolling) return;
+    el.contentEditable = 'true';
+    el.focus();
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    el.addEventListener('blur', function onDone() {
+      el.contentEditable = 'false';
+      var v = el.textContent.trim().slice(0, 12);
+      if (v) curPrizes()[i].name = v;
+      renderAll();
+    }, { once: true });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+    });
+  }
+
+  function renderMeta() {
+    var ps = curPrizes();
+    var wonCount = ps.filter(function (p) { return !!p.winner; }).length;
+    $('roundBadge').textContent = '第 ' + (S.round === 1 ? '一' : '二') + ' 轮';
+    $('roundCount').textContent = '已开奖 ' + wonCount + ' / ' + ps.length;
+
+    var idx = nextIndex();
+    if (S.revealIdx != null && ps[S.revealIdx] && ps[S.revealIdx].winner) {
+      $('prizeLabel').textContent = '第 ' + (S.revealIdx + 1) + ' 位中奖人';
+    } else {
+      $('prizeLabel').textContent = idx < 0
+        ? '本轮已全部开奖'
+        : '本轮抽取 ' + (curPrizes().length - wonCount) + ' 位中奖人';
+    }
+
+    var tabs = document.querySelectorAll('.round-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('active', Number(tabs[i].dataset.round) === S.round);
+    }
+
+    var btn = $('btnDraw');
+    if (S.rolling) return;
+    if (idx < 0) {
+      btn.textContent = S.round === 1 ? '进入第二轮' : '本轮已开完';
+      btn.disabled = S.round !== 1;
+    } else {
+      btn.textContent = '开始抽奖';
+      btn.disabled = false;
+    }
+  }
+
+  function renderWinners() {
+    var host = $('winnersBar');
+    if (!host) return;
+    host.innerHTML = '';
+    var shown = 0;
+    curPrizes().forEach(function (p) {
+      if (!p.winner) return;
+      shown++;
+      var c = document.createElement('span');
+      c.className = 'wchip';
+      c.innerHTML = '<i>' + esc(p.name) + '</i><b>' + esc(p.winner) + '</b>';
+      host.appendChild(c);
+    });
+    if (!shown) {
+      var empty = document.createElement('span');
+      empty.className = 'empty';
+      empty.textContent = '开奖后在这里显示本轮中奖嘉宾';
+      host.appendChild(empty);
+    }
+  }
+
+  function renderRoster() {
+    var host = $('rosterList');
+    if (!host) return;
+    $('rosterCount').textContent = S.pool.length;
+    if (!S.pool.length) {
+      host.innerHTML = '<div class="rempty">还没有人入场</div>';
+      return;
+    }
+    var html = '';
+    S.pool.forEach(function (p, i) {
+      html += '<div class="rrow"><span class="rname">' + (i + 1) + '. ' + esc(p.name) + '</span>' +
+        '<span class="rdept">' + esc(p.dept || '—') + '</span></div>';
+    });
+    host.innerHTML = html;
+  }
+
+  function renderJoin() {
+    renderRoster();
+    $('joinCount').textContent = S.pool.length;
+    var host = $('chips');
+    host.innerHTML = '';
+    S.recent.slice(0, 9).forEach(function (n, i) {
+      var c = document.createElement('span');
+      c.className = 'chip';
+      if (i === 0) c.style.animationDelay = '0s';
+      c.textContent = n;
+      host.appendChild(c);
+    });
+  }
+
+  function renderPrizeEdit() {
+    var host = $('prizeEdit');
+    host.innerHTML = '';
+    S.prizes.forEach(function (ps, r) {
+      var wrap = document.createElement('div');
+      wrap.className = 'pe-round';
+      var label = document.createElement('span');
+      label.textContent = r === 0 ? '第一轮' : '第二轮';
+      var row = document.createElement('div');
+      row.className = 'pe-row';
+      ps.forEach(function (p, i) {
+        var inp = document.createElement('input');
+        inp.value = p.name;
+        inp.maxLength = 12;
+        inp.addEventListener('input', function () {
+          p.name = inp.value.trim() || ('奖品' + (i + 1));
+          renderPrizes();
+          renderMeta();
+          renderWinners();
+          renderWinList();
+        });
+        row.appendChild(inp);
+      });
+      wrap.appendChild(label);
+      wrap.appendChild(row);
+      host.appendChild(wrap);
+    });
+  }
+
+  function renderWinList() {
+    var lines = [];
+    S.prizes.forEach(function (ps, r) {
+      ps.forEach(function (p) {
+        if (p.winner) {
+          var k = keyOf(p.winner);
+          var dept = '';
+          for (var i = 0; i < S.pool.length; i++) {
+            if (S.pool[i].key === k) { dept = S.pool[i].dept || ''; break; }
+          }
+          lines.push('第' + (r + 1) + '轮 · ' + p.name + '：' + p.winner + (dept ? '（' + dept + '）' : ''));
+        }
+      });
+    });
+    $('winList').textContent = lines.length ? lines.join('\n') : '暂无';
+  }
+
+  function publishResults() {
+    var list = [];
+    S.prizes.forEach(function (ps, r) {
+      ps.forEach(function (p, i) {
+        if (p.winner) list.push({ r: r + 1, i: i + 1, n: p.winner });
+      });
+    });
+    var body = JSON.stringify({ list: list });
+    if (MODE === 'lan') {
+      fetch('./api/result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body }).catch(function () {});
+    }
+    fetch('https://ntfy.sh/' + ROOM + '-res', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: 'LOTTERY:' + body
+    }).catch(function () {});
+  }
+
+  function renderAll() {
+    renderPrizes();
+    renderMeta();
+    renderWinners();
+    renderWinList();
+  }
+
+  /* ---------------- 抽奖 ---------------- */
+
+  function avatarColor(name) {
+    var h = 0;
+    for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+    return 'hsl(' + h + ',56%,47%)';
+  }
+
+  function shuffled(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = randInt(i + 1);
+      var t = a[i];
+      a[i] = a[j];
+      a[j] = t;
+    }
+    return a;
+  }
+
+  function deptOf(name) {
+    var k = keyOf(name);
+    for (var i = 0; i < S.pool.length; i++) {
+      if (S.pool[i].key === k) return S.pool[i].dept || '';
+    }
+    return '';
+  }
+
+  function showIdle() {
+    $('rollHint').textContent = S.pool.length
+      ? '按空格或点击「开始抽奖」'
+      : '扫码入场后，按空格或点击「开始抽奖」';
+  }
+
+  function startRoll() {
+    var idx = nextIndex();
+    if (idx < 0) {
+      if (S.round === 1) switchRound(2);
+      return;
+    }
+    var el = eligible();
+    if (!el.length) {
+      toast(S.pool.length ? '所有入场嘉宾都已中奖，抽奖池已空' : '抽奖池还是空的：请扫码入场，或在设置里导入名单');
+      return;
+    }
+
+    S.rolling = true;
+    S.revealIdx = null;
+    document.body.classList.add('rolling');
+    var btn = $('btnDraw');
+    btn.textContent = '停 止';
+    btn.disabled = false;
+    btn.classList.add('is-stop');
+    $('rollHint').textContent = '滚动中… 点击「停止」一次性开出 5 位中奖人';
+    $('prizeLabel').textContent = '本轮抽取 5 位中奖人';
+
+    renderPrizes();
+    var winCells = document.querySelectorAll('#prizes .p-win');
+    var hotelCells = document.querySelectorAll('#prizes .p-hotel');
+    var pool = el;
+    S.timer = setInterval(function () {
+      var picks = shuffled(pool);
+      for (var i = 0; i < winCells.length; i++) {
+        winCells[i].classList.remove('pending');
+        winCells[i].textContent = picks[i % picks.length].name;
+      }
+      for (var j = 0; j < hotelCells.length; j++) hotelCells[j].textContent = '';
+    }, 80);
+  }
+
+  function stopRoll() {
+    if (!S.rolling) return;
+    S.rolling = false;
+    clearInterval(S.timer);
+    S.timer = null;
+    document.body.classList.remove('rolling');
+    $('btnDraw').classList.remove('is-stop');
+
+    var idx = nextIndex();
+    var el = shuffled(eligible());
+    if (idx < 0 || !el.length) { renderAll(); return; }
+
+    var need = Math.min(5 - idx, el.length);
+    for (var i = 0; i < need; i++) {
+      var p = curPrizes()[idx + i];
+      p.winner = el[i].name;
+      S.won[el[i].key] = true;
+    }
+
+    $('rollHint').textContent = '恭喜！本轮 ' + need + ' 位中奖人已产生';
+
+    burst();
+    renderAll();
+    publishResults();
+  }
+
+  function toggleDraw() {
+    if (S.rolling) stopRoll();
+    else startRoll();
+  }
+
+  function switchRound(r) {
+    if (S.rolling) return;
+    S.round = r;
+    S.revealIdx = null;
+    var idx = nextIndex();
+    showIdle();
+    if (idx < 0) $('rollHint').textContent = '可切换回另一轮继续开奖';
+    renderAll();
+  }
+
+  /* ---------------- 名单 ---------------- */
+
+  function addPerson(name, dept, silent, src) {
+    name = String(name || '').trim().slice(0, 16);
+    if (!name) return false;
+    var key = keyOf(name);
+    for (var i = 0; i < S.pool.length; i++) {
+      if (S.pool[i].key === key) return false;
+    }
+    S.pool.push({ name: name, dept: String(dept || '').trim().slice(0, 24), key: key, src: src || 'manual' });
+    S.recent.unshift(name);
+    S.recent = S.recent.slice(0, 12);
+    renderJoin();
+    if (!silent) toast(name + ' 已加入抽奖池');
+    return true;
+  }
+
+  function parseNames(text) {
+    return String(text || '').split(/\r?\n/).map(function (line) {
+      var parts = line.split(/[\s,，、\t]+/).filter(Boolean);
+      return parts.length ? { name: parts[0], dept: parts.slice(1).join(' ') } : null;
+    }).filter(Boolean);
+  }
+
+  /* ---------------- 实时入场 ---------------- */
+
+  function handleMsg(d) {
+    if (!d || d.event !== 'message') return;
+    if (d.id) {
+      if (S.seen[d.id]) return;
+      S.seen[d.id] = 1;
+    }
+    var txt = String(d.message || '').trim();
+    if (txt.indexOf('LOTTERY:') === 0) return;
+    if (txt.indexOf('JOIN:') === 0) txt = txt.slice(5);
+    var m = null;
+    try { m = JSON.parse(txt); } catch (e) { return; }
+    if (!m || !m.n) return;
+    addPerson(m.n, m.d, true, 'ntfy');
+  }
+
+  function probeLan() {
+    return Promise.resolve(false);
+  }
+
+  function watchTunnel() {
+    setInterval(function () {
+      if (MODE !== 'lan' || !AUTO_URL) return;
+      fetch('./api/ping', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.url && j.url !== S.customUrl) {
+            S.customUrl = j.url;
+            renderQR();
+          }
+        })
+        .catch(function () {});
+    }, 6000);
+  }
+
+  function startLanPoll() {
+    setInterval(function () {
+      if (document.body.classList.contains('is-join')) return;
+      fetch('./api/roster', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (arr) {
+          if (!Array.isArray(arr)) return;
+          var keep = {};
+          var added = 0;
+          arr.forEach(function (p) {
+            if (addPerson(p.n, p.d, true, 'api')) added += 1;
+            keep[String(p.n).trim().toLowerCase()] = 1;
+          });
+          var before = S.pool.length;
+          S.pool = S.pool.filter(function (p) { return p.src !== 'api' || keep[p.key]; });
+          if (added || S.pool.length !== before) {
+            S.recent = S.pool.slice(-9).map(function (p) { return p.name; }).reverse();
+            renderJoin();
+            if (!S.rolling) renderPrizes();
+          }
+        })
+        .catch(function () {});
+    }, 1500);
+  }
+
+  function connect() {
+    if (!window.EventSource) { startPolling(); return; }
+    var es;
+    try {
+      es = new EventSource(NT + '/sse?since=' + Math.floor(Date.now() / 1000));
+    } catch (e) {
+      startPolling();
+      return;
+    }
+    es.onmessage = function (e) {
+      try { handleMsg(JSON.parse(e.data)); } catch (err) { /* 忽略非消息事件 */ }
+    };
+    es.onerror = function () { startPolling(); };
+  }
+
+  function startPolling() {
+    if (S.polling) return;
+    S.polling = true;
+    setInterval(function () {
+      fetch(NT + '/json?poll=1&since=' + S.lastPoll)
+        .then(function (r) { return r.text(); })
+        .then(function (txt) {
+          var arr = String(txt || '').split(String.fromCharCode(10)).filter(Boolean).map(function (l) {
+            try { return JSON.parse(l); } catch (e) { return null; }
+          }).filter(Boolean);
+          if (!arr.length) return;
+          arr.forEach(handleMsg);
+          S.lastPoll = Math.floor(Date.now() / 1000) + 1;
+        })
+        .catch(function () {});
+    }, 4000);
+  }
+
+  /* ---------------- 二维码 ---------------- */
+
+  function joinUrl() {
+    if (S.customUrl) return S.customUrl;
+    return ENTRY_URL;
+  }
+
+  var qrLibLoading = false;
+  var qrLibQueue = [];
+
+  function ensureQRLib(cb) {
+    if (typeof window.qrcode === 'function') { cb(); return; }
+    qrLibQueue.push(cb);
+    if (qrLibLoading) return;
+    qrLibLoading = true;
+    var sc = document.createElement('script');
+    sc.src = 'qrcode.js';
+    sc.onload = function () {
+      qrLibLoading = false;
+      var q = qrLibQueue;
+      qrLibQueue = [];
+      q.forEach(function (f) { try { f(); } catch (e) {} });
+    };
+    sc.onerror = function () {
+      qrLibLoading = false;
+      var box = $('qrcode');
+      if (box) box.textContent = '二维码库加载失败';
+    };
+    document.head.appendChild(sc);
+  }
+
+  function qrMarkup(url, cell) {
+    var lib = window.qrcode;
+    if (typeof lib !== 'function') throw new Error('qr lib missing');
+    var q = lib(0, 'Q');
+    q.addData(url);
+    q.make();
+    return q.createSvgTag({ cellSize: cell, margin: cell * 4, scalable: true });
+  }
+
+  function renderQR() {
+    var box = $('qrcode');
+    box.innerHTML = '';
+    var url = joinUrl();
+    $('joinUrlText').textContent = url;
+    ensureQRLib(function () {
+      try {
+        box.innerHTML = qrMarkup(url, 10);
+      } catch (e) {
+        box.textContent = '二维码生成失败';
+      }
+    });
+  }
+
+  function openQRFull() {
+    var url = joinUrl();
+    ensureQRLib(function () {
+      try {
+        $('qrFullCode').innerHTML = qrMarkup(url, 24);
+      } catch (e) {
+        return;
+      }
+      $('qrFullUrl').textContent = url;
+      document.body.classList.add('qr-open');
+      $('qrFull').hidden = false;
+    });
+  }
+
+  function renderMode() {
+    var el = $('modeText');
+    if (!el) return;
+    el.textContent = MODE === 'lan'
+      ? '入场通道：本地服务（同 Wi-Fi 即可，不依赖外网）'
+      : '入场通道：公网中转（现场需能访问外网）';
+  }
+
+  /* ---------------- 设置抽屉 ---------------- */
+
+  function openDrawer(open) {
+    $('drawer').classList.toggle('open', !!open);
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------------- 彩带 ---------------- */
+
+  var fx = $('fx'), ctx = fx.getContext('2d'), parts = [], raf = null, dpr = 1;
+  var COLORS = ['#ffd479', '#ff9f1c', '#4aa8ff', '#8ef0b8', '#ff8a6b', '#ffffff'];
+
+  function sizeFx() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fx.width = Math.floor(innerWidth * dpr);
+    fx.height = Math.floor(innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function burst() {
+    var n = 170;
+    for (var i = 0; i < n; i++) {
+      parts.push({
+        x: innerWidth / 2 + (Math.random() - 0.5) * innerWidth * 0.45,
+        y: innerHeight * 0.42,
+        vx: (Math.random() - 0.5) * 16,
+        vy: -Math.random() * 17 - 3,
+        g: 0.36 + Math.random() * 0.18,
+        w: 4 + Math.random() * 7,
+        h: 7 + Math.random() * 10,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.35,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        life: 1
+      });
+    }
+    if (!raf) raf = requestAnimationFrame(step);
+  }
+
+  function step() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.vy += p.g;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.vx *= 0.995;
+      p.life -= 0.004;
+      if (p.y > innerHeight + 40 || p.life <= 0) { parts.splice(i, 1); continue; }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if (parts.length) raf = requestAnimationFrame(step);
+    else { raf = null; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+
+  function confirmTwice(btn, label, fn) {
+    var armed = false;
+    var timer = null;
+    btn.addEventListener('click', function () {
+      if (!armed) {
+        armed = true;
+        btn.textContent = '确认' + label + '？';
+        btn.classList.add('armed');
+        timer = setTimeout(function () {
+          armed = false;
+          btn.textContent = label;
+          btn.classList.remove('armed');
+        }, 3000);
+        return;
+      }
+      clearTimeout(timer);
+      armed = false;
+      btn.textContent = label;
+      btn.classList.remove('armed');
+      fn();
+    });
+  }
+
+  function bind() {
+    $('btnDraw').addEventListener('click', toggleDraw);
+    $('qrBox').addEventListener('click', openQRFull);
+    $('qrFull').addEventListener('click', function () { $('qrFull').hidden = true; document.body.classList.remove('qr-open'); });
+    $('btnFull').addEventListener('click', function () {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen && document.exitFullscreen();
+      }
+    });
+    $('btnSet').addEventListener('click', function () { openDrawer(true); });
+    $('drawerClose').addEventListener('click', function () { openDrawer(false); });
+    $('drawerMask').addEventListener('click', function () { openDrawer(false); });
+
+    document.querySelectorAll('.round-tab').forEach(function (b) {
+      b.addEventListener('click', function () { switchRound(Number(b.dataset.round)); });
+    });
+
+    var resetBtn = $('btnResetRound');
+    var armed = null;
+    resetBtn.addEventListener('click', function () {
+      if (!armed) {
+        armed = setTimeout(function () {
+          armed = null;
+          resetBtn.classList.remove('armed');
+          resetBtn.textContent = '重置本轮';
+        }, 3000);
+        resetBtn.textContent = '确认重置？';
+        resetBtn.classList.add('armed');
+        return;
+      }
+      clearTimeout(armed);
+      armed = null;
+      resetBtn.classList.remove('armed');
+      resetBtn.textContent = '重置本轮';
+      if (S.rolling) stopRoll();
+      S.revealIdx = null;
+      curPrizes().forEach(function (p) {
+        if (p.winner) delete S.won[keyOf(p.winner)];
+        p.winner = null;
+      });
+      showIdle();
+      renderAll();
+      publishResults();
+      toast('本轮开奖已重置');
+    });
+
+    $('btnImport').addEventListener('click', function () {
+      var list = parseNames($('nameInput').value);
+      var n = 0;
+      list.forEach(function (p) { if (addPerson(p.name, p.dept, true)) n++; });
+      toast(n ? '已加入 ' + n + ' 位嘉宾' : '没有新的名字可加入');
+      $('nameInput').value = '';
+      renderJoin();
+    });
+
+    $('btnReplace').addEventListener('click', function () {
+      var list = parseNames($('nameInput').value);
+      if (!list.length) { toast('请先粘贴名单'); return; }
+      S.pool = [];
+      S.won = Object.create(null);
+      S.prizes.forEach(function (ps) { ps.forEach(function (p) { p.winner = null; }); });
+      S.recent = [];
+      if (MODE === 'lan') fetch('./api/roster/reset', { method: 'POST' }).catch(function () {});
+      list.forEach(function (p) { addPerson(p.name, p.dept, true); });
+      $('nameInput').value = '';
+      renderJoin();
+      renderAll();
+      toast('名单已替换为 ' + S.pool.length + ' 人');
+    });
+
+    $('btnSample').addEventListener('click', function () {
+      var sample = ['张伟,成都天府酒店', '王芳,重庆江畔酒店', '李强,昆明翠湖宾馆',
+        '刘洋,贵阳云岩酒店', '陈静,西安钟楼酒店', '杨帆,兰州黄河酒店',
+        '赵磊,银川西夏酒店', '黄敏,乌鲁木齐天山酒店', '周杰,拉萨布达拉酒店',
+        '吴倩,太原晋阳酒店'];
+      var n = 0;
+      sample.forEach(function (s) {
+        var p = parseNames(s)[0];
+        if (p && addPerson(p.name, p.dept, true)) n++;
+      });
+      toast('已载入 ' + n + ' 位示例嘉宾');
+      renderJoin();
+    });
+
+    confirmTwice($('btnClearPool'), '清空名单', function () {
+      S.pool = [];
+      S.recent = [];
+      renderJoin();
+      if (MODE === 'lan') fetch('./api/roster/reset', { method: 'POST' }).catch(function () {});
+      toast('抽奖名单已清空');
+    });
+
+    $('btnRelink').addEventListener('click', function () {
+      renderQR();
+      toast('二维码已重新生成');
+    });
+
+    $('btnApplyQr').addEventListener('click', function () {
+      var v = $('customQr').value.trim();
+      if (v && !/^https?:\/\//i.test(v)) { toast('请输入以 http:// 或 https:// 开头的地址'); return; }
+      S.customUrl = v;
+      renderQR();
+      toast(v ? '二维码已指向自定义地址' : '二维码已恢复为默认地址');
+    });
+
+    confirmTwice($('btnResetWins'), '清空全部中奖', function () {
+      S.won = Object.create(null);
+      S.revealIdx = null;
+      S.prizes.forEach(function (ps) { ps.forEach(function (p) { p.winner = null; }); });
+      showIdle();
+      renderAll();
+      publishResults();
+      toast('全部中奖记录已清空');
+    });
+
+    $('btnCopyWin').addEventListener('click', function () {
+      var txt = $('winList').textContent;
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); toast('中奖名单已复制'); }
+      catch (e) { toast('复制失败，请手动选择文本'); }
+      document.body.removeChild(ta);
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (document.body.classList.contains('is-join')) return;
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+      if (e.code === 'Space') { e.preventDefault(); toggleDraw(); }
+      else if (e.key === '1') switchRound(1);
+      else if (e.key === '2') switchRound(2);
+      else if (e.key === 'f' || e.key === 'F') $('btnFull').click();
+      else if (e.key === 'Escape') { $('qrFull').hidden = true; document.body.classList.remove('qr-open'); }
+    });
+
+    window.addEventListener('resize', sizeFx);
+    document.addEventListener('fullscreenchange', function () {
+      document.body.classList.toggle('fs', !!document.fullscreenElement);
+    });
+  }
+
+  /* ---------------- 手机入场页 ---------------- */
+
+  var clientId = 'c' + Math.random().toString(36).slice(2, 10);
+
+  function initJoin() {
+    var form = $('joinForm');
+    var btn = $('jBtn');
+    var err = $('jErr');
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('jName').value.trim();
+      var dept = $('jDept').value.trim();
+      err.textContent = '';
+      if (!name) { err.textContent = '请填写姓名'; $('jName').focus(); return; }
+      if (name.length < 2) { err.textContent = '姓名至少 2 个字'; return; }
+
+      btn.disabled = true;
+      btn.textContent = '正在入场…';
+
+      fetch(MODE === 'lan' ? './api/join' : NT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ n: name, d: dept, c: clientId, t: Date.now() })
+      }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        $('joinForm').hidden = true;
+        $('jOk').hidden = false;
+        $('jOkText').textContent = name + (dept ? '（' + dept + '）' : '') + '，你已进入抽奖池，请留意大屏开奖，祝你好运！';
+      }).catch(function () {
+        err.textContent = '入场失败，请检查网络后重试，或联系现场工作人员。';
+      }).then(function () {
+        btn.disabled = false;
+        btn.textContent = '确认入场';
+      });
+    });
+
+  }
+
+  function renderResults(d) {
+    var host = $('jResult');
+    if (!host) return;
+    var list = (d && d.list) || [];
+    if (!list.length) {
+      host.innerHTML = '<p class="j-empty">等待大屏开奖…</p>';
+      return;
+    }
+    var rounds = {};
+    list.forEach(function (x) { (rounds[x.r] = rounds[x.r] || []).push(x); });
+    var html = '';
+    Object.keys(rounds).sort().forEach(function (r) {
+      html += '<div class="j-round"><span>' + (r === '1' ? '第一轮' : '第二轮') + '</span><div class="j-wins">';
+      rounds[r].forEach(function (x) {
+        html += '<span class="j-win"><i>中奖人' + x.i + '</i><b>' + esc(x.n) + '</b></span>';
+      });
+      html += '</div></div>';
+    });
+    host.innerHTML = html;
+  }
+
+  function startResultPoll() {
+    setInterval(function () {
+      if (MODE !== 'lan' || !document.body.classList.contains('is-join')) return;
+      fetch('./api/result', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(renderResults)
+        .catch(function () {});
+    }, 3000);
+  }
+
+  /* ---------------- 启动 ---------------- */
+
+  function route() {
+    var dir = location.pathname.replace(/[^/]*$/, '') || '/';
+    var join = location.hash.replace('#', '') === 'join' ||
+      /(^|[?&])join=1/.test(location.search) ||
+      /\/j\/?$/.test(location.pathname) ||
+      /\/join\/?$/.test(location.pathname);
+    if (!join && MODE === 'lan' && !location.hash && innerWidth < 900 && /Mobi|Android|iPhone|iPod/i.test(navigator.userAgent)) {
+      location.replace(dir + 'j');
+      return;
+    }
+    $('screen').hidden = join;
+    $('join').hidden = !join;
+    document.body.classList.toggle('is-join', join);
+    if (!join && !$('qrcode').innerHTML) renderQR();
+  }
+
+  function init() {
+    sizeFx();
+    bind();
+    initJoin();
+    renderPrizes();
+    renderMeta();
+    renderWinners();
+    renderPrizeEdit();
+    renderWinList();
+    renderJoin();
+    if (QR_OVERRIDE) { S.customUrl = QR_OVERRIDE; $('customQr').value = QR_OVERRIDE; }
+    AUTO_URL = !S.customUrl;
+    if (!S.customUrl && /xiaobang.ctrip-it.com$/i.test(location.hostname)) {
+      var w = document.createElement('div');
+      w.className = 'qr-warn';
+      w.textContent = '预览链接需飞书登录，嘉宾扫码打不开；现场请用启动版大屏';
+      document.querySelector('.qrpanel').insertBefore(w, document.querySelector('.qr-steps'));
+      var bx = document.querySelector('.qr-box');
+      bx.innerHTML = '<div class="qr-off">预览版<br><span>嘉宾扫码需飞书登录</span><br>请使用现场启动版</div>';
+      bx.classList.add('qr-box-off');
+    }
+    renderQR();
+    renderMode();
+    probeLan().then(function (lan) {
+      connect();
+      renderQR();
+      renderMode();
+      startResultPoll();
+      route();
+      watchTunnel();
+      if (MODE === 'lan') {
+        fetch('./api/result', { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var list = (d && d.list) || [];
+            if (!list.length) return;
+            list.forEach(function (x) {
+              var ps = S.prizes[x.r - 1];
+              if (!ps || !ps[x.i - 1]) return;
+              ps[x.i - 1].winner = x.n;
+              S.won[keyOf(x.n)] = true;
+            });
+            renderAll();
+          })
+          .catch(function () {});
+      }
+    });
+    route();
+    window.addEventListener('hashchange', route);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

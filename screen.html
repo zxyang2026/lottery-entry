@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preload" as="image" href="bg_main.jpg">
-<meta name="description" content="携程商家会现场抽奖大屏：第一轮 10 个、第二轮 5 个奖品，微信扫码入场，滚动开奖。">
+<meta name="description" content="携程商家会现场抽奖大屏：两轮各 5 个奖品，微信扫码入场，滚动开奖。">
 <title>携程商家会 · 幸运抽奖</title>
 <style>
   :root{
@@ -467,7 +467,7 @@
     <div class="brand">
       <div class="titles">
         <h1>携程商家会 · 幸运抽奖</h1>
-        <p>微信扫码入场 · 第一轮 10 位 · 第二轮 5 位</p>
+        <p>微信扫码入场 · 每轮 5 位中奖人</p>
       </div>
     </div>
     <div class="rounds">
@@ -641,7 +641,7 @@
 
   var S = {
     round: 1,
-    prizes: [mkPrizes(10), mkPrizes(5)],
+    prizes: [mkPrizes(5), mkPrizes(5)],
     pool: [],
     rolling: false,
     timer: null,
@@ -969,9 +969,9 @@
     }
     /* 真实音乐：仓库同源优先，其次 CDN；都拿不到就回落到下面的实时合成 */
     var SRC = {
-      roll: ['audio/roll.m4a', 'https://aka.doubaocdn.com/s/JSIYvXJWs8'],
-      reveal: ['audio/reveal.m4a', 'https://aka.doubaocdn.com/s/uAcO95sfw8'],
-      win: ['audio/win.m4a', 'https://aka.doubaocdn.com/s/KLN4JQ3LYA']
+      roll: ['audio/roll.m4a'],
+      reveal: ['audio/reveal.m4a'],
+      win: ['audio/win.m4a']
     };
     var media = { roll: null, reveal: null, win: null };
     function loadMedia(key, i) {
@@ -1096,6 +1096,8 @@
       if (!ensure() || !on) return;
       stopRoll(); stopCeleb(); mediaStopAll();
       if (mediaRoll(true)) return;
+      musicRoll();
+      return;
       var pad = ctx.createOscillator(), pg = ctx.createGain(), lp = ctx.createBiquadFilter();
       pad.type = 'sawtooth';
       pad.frequency.value = 55;
@@ -1118,6 +1120,7 @@
     }
     function stopRoll() {
       mediaStopRoll();
+      musicStopRoll();
       if (rollTimer) { clearInterval(rollTimer); rollTimer = null; }
       if (ctx && rollNodes.length) {
         var t = ctx.currentTime, g = rollNodes[1], o = rollNodes[0];
@@ -1133,6 +1136,8 @@
     function reveal() {
       if (!ensure() || !on) return;
       if (mediaReveal()) return;
+      musicReveal();
+      return;
       var b = bus();
       kick(0, 0.6, b);
       tone(210, 0.32, 'sawtooth', 0.16, 0, 1500, b);
@@ -1145,6 +1150,8 @@
     function celebrate() {
       if (!ensure() || !on) return;
       if (media.win) return;
+      musicWin();
+      return;
       var b = bus(), step = 0.26;
       for (var i = 0; i < MEL.length; i++) {
         var n = MEL[i];
@@ -1155,7 +1162,220 @@
       for (var k = 0; k < 4; k++) tone(130.81, step * 3.2, 'sine', 0.11, k * step * 8, null, b);
       setTimeout(function () { stopCeleb(); }, MEL.length * step * 1000 + 1600);
     }
-    function stopAll() { stopRoll(); stopCeleb(); mediaStopAll(); }
+    /* ===== 大气版音乐引擎：纯本地合成，无外部文件依赖 ===== */
+    var mRollTimer = null, mRollBus = null, mRollOscs = [], celebMusicBus = null;
+    var revBus = null;
+    function reverbIn() {
+      if (!ctx) return null;
+      if (revBus) return revBus;
+      try {
+        var len = Math.floor(ctx.sampleRate * 2.6);
+        var ir = ctx.createBuffer(2, len, ctx.sampleRate);
+        for (var c = 0; c < 2; c++) {
+          var d = ir.getChannelData(c);
+          for (var i = 0; i < len; i++) {
+            var x = i / len;
+            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 2.6) * (i < ctx.sampleRate * 0.015 ? 0 : 1);
+          }
+        }
+        var cv = ctx.createConvolver();
+        cv.buffer = ir;
+        var wet = ctx.createGain();
+        wet.gain.value = 0.6;
+        revBus = ctx.createGain();
+        revBus.gain.value = 1;
+        revBus.connect(cv);
+        cv.connect(wet);
+        wet.connect(master);
+      } catch (e) { revBus = null; }
+      return revBus;
+    }
+    function vTone(o) {
+      if (!ctx || !on) return;
+      var t = ctx.currentTime + (o.dly || 0);
+      var osc = ctx.createOscillator(), gn = ctx.createGain();
+      osc.type = o.type || 'sine';
+      osc.frequency.setValueAtTime(o.f, t);
+      if (o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + o.dur);
+      if (o.detune) osc.detune.value = o.detune;
+      var at = o.at == null ? 0.015 : o.at;
+      var g0 = Math.max(0.0002, o.g == null ? 0.2 : o.g);
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.exponentialRampToValueAtTime(g0, t + at);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+      var out = o.dest || master;
+      osc.connect(gn);
+      gn.connect(out);
+      if (o.rev) {
+        var rb = reverbIn();
+        if (rb) { var sg = ctx.createGain(); sg.gain.value = o.rev; gn.connect(sg); sg.connect(rb); }
+      }
+      osc.start(t);
+      osc.stop(t + o.dur + 0.08);
+    }
+    function vNoise(dur, g, dly, hp, dest, rev) {
+      if (!ctx || !on) return;
+      var t = ctx.currentTime + (dly || 0);
+      var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+      var s = ctx.createBufferSource();
+      s.buffer = buf;
+      var f = ctx.createBiquadFilter();
+      f.type = 'highpass';
+      f.frequency.value = hp || 3000;
+      var gn = ctx.createGain();
+      gn.gain.value = g == null ? 0.12 : g;
+      s.connect(f); f.connect(gn); gn.connect(dest || master);
+      if (rev) {
+        var rb = reverbIn();
+        if (rb) { var sg = ctx.createGain(); sg.gain.value = rev; gn.connect(sg); sg.connect(rb); }
+      }
+      s.start(t);
+    }
+    function vKick(dly, g, dest, rev) { vTone({ f: 118, to: 44, dur: 0.42, type: 'sine', g: g == null ? 0.4 : g, dly: dly, dest: dest, rev: rev }); }
+    function vSnare(dly, g, dest) { vNoise(0.16, g, dly, 1700, dest, 0.35); vTone({ f: 190, to: 150, dur: 0.1, type: 'triangle', g: g * 0.45, dly: dly, dest: dest }); }
+    function vHat(dly, g, dest) { vNoise(0.05, g, dly, 7200, dest, 0.3); }
+    function vPad(freqs, dur, dly, g, dest, rev, at) {
+      if (!ctx || !on) return [];
+      var t = ctx.currentTime + (dly || 0);
+      var lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(650, t);
+      lp.frequency.linearRampToValueAtTime(2400, t + dur * 0.45);
+      lp.frequency.linearRampToValueAtTime(1000, t + dur);
+      lp.Q.value = 0.7;
+      var gn = ctx.createGain();
+      var at2 = at == null ? 0.5 : at;
+      var gg = Math.max(0.0002, g);
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.exponentialRampToValueAtTime(gg, t + at2);
+      gn.gain.setValueAtTime(gg, Math.max(t + at2, t + dur - 0.5));
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      lp.connect(gn);
+      gn.connect(dest || master);
+      if (rev) {
+        var rb = reverbIn();
+        if (rb) { var sg = ctx.createGain(); sg.gain.value = rev; gn.connect(sg); sg.connect(rb); }
+      }
+      var made = [];
+      for (var i = 0; i < freqs.length; i++) {
+        for (var k = 0; k < 2; k++) {
+          var o = ctx.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.value = freqs[i] * (k ? 1.0025 : 0.9975);
+          o.detune.value = k ? 6 : -6;
+          o.connect(lp);
+          o.start(t);
+          o.stop(t + dur + 0.08);
+          made.push(o);
+        }
+      }
+      return made;
+    }
+    function musicRoll() {
+      if (!ctx || !on) return;
+      musicStopRoll();
+      var b = ctx.createGain();
+      b.gain.setValueAtTime(0.0001, ctx.currentTime);
+      b.gain.linearRampToValueAtTime(0.95, ctx.currentTime + 1.1);
+      b.connect(master);
+      mRollBus = b;
+      mRollOscs = vPad([55, 82.41, 110, 164.81], 900, 0, 0.1, b, 0.45, 1.2);
+      var step = 0;
+      mRollTimer = setInterval(function () {
+        if (!on || !ctx || !mRollBus) return;
+        step++;
+        var fast = Math.min(1, step / 55);
+        var bb = mRollBus;
+        vKick(0, 0.3 + fast * 0.26, bb, 0.15);
+        vKick(0.3, 0.16 + fast * 0.14, bb, 0.1);
+        if (step % 4 === 0) {
+          var arp = [220, 261.63, 329.63, 392, 440];
+          for (var i = 0; i < arp.length; i++) {
+            vTone({ f: arp[i] * (1 + fast * 0.25), dur: 0.34, type: 'triangle', g: 0.05 + fast * 0.02, dly: i * 0.065, dest: bb, rev: 0.5, at: 0.01 });
+          }
+        }
+        if (step % 8 === 0) vHat(0, 0.05, bb);
+      }, 300);
+    }
+    function musicStopRoll() {
+      if (mRollTimer) { clearInterval(mRollTimer); mRollTimer = null; }
+      if (mRollBus && ctx) {
+        var t = ctx.currentTime, g = mRollBus;
+        mRollBus = null;
+        try {
+          g.gain.cancelScheduledValues(t);
+          g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+        } catch (e) {}
+        setTimeout(function () { try { g.disconnect(); } catch (e) {} }, 2600);
+      }
+      for (var i = 0; i < mRollOscs.length; i++) { try { mRollOscs[i].stop(ctx.currentTime + 0.5); } catch (e) {} }
+      mRollOscs = [];
+    }
+    function musicReveal() {
+      if (!ctx || !on) return;
+      var b = ctx.createGain();
+      b.gain.value = 1;
+      b.connect(master);
+      for (var i = 0; i < 10; i++) vKick(i * 0.055, 0.14 + i * 0.04, b, 0.2);
+      vKick(0.55, 0.92, b, 0.35);
+      var ch = [130.81, 164.81, 196, 261.63, 329.63, 392, 523.25];
+      for (var j = 0; j < ch.length; j++) {
+        vTone({ f: ch[j], dur: 2.1, type: 'sawtooth', g: 0.07, dly: 0.55, dest: b, rev: 0.6, at: 0.02 });
+        vTone({ f: ch[j] * 2.003, dur: 1.8, type: 'triangle', g: 0.035, dly: 0.57, dest: b, rev: 0.55, at: 0.03 });
+      }
+      vNoise(1.2, 0.15, 0.55, 5200, b, 0.6);
+      vNoise(0.5, 0.08, 0.02, 2400, b, 0.45);
+    }
+    function musicWin() {
+      if (!ctx || !on) return;
+      musicStopCeleb();
+      var b = ctx.createGain();
+      b.gain.setValueAtTime(0.0001, ctx.currentTime);
+      b.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.0);
+      b.connect(master);
+      celebMusicBus = b;
+      var chords = [
+        [130.81, 196, 261.63, 329.63],
+        [98, 196, 246.94, 293.66],
+        [110, 164.81, 220, 261.63],
+        [87.31, 174.61, 220, 261.63]
+      ];
+      var bar = 3.0;
+      for (var k = 0; k < 8; k++) {
+        var cc = chords[k % 4], tt = k * bar, fr = [];
+        for (var x = 0; x < cc.length; x++) fr.push(cc[x] * 2);
+        vPad(fr, bar + 0.5, tt, 0.05, b, 0.4, 0.42);
+        vTone({ f: cc[0], dur: bar * 0.92, type: 'sine', g: 0.15, dly: tt, dest: b, rev: 0.2, at: 0.06 });
+        for (var q = 0; q < 4; q++) {
+          vKick(tt + q * 0.75, q === 0 ? 0.46 : 0.24, b, 0.12);
+          if (q % 2 === 1) vSnare(tt + q * 0.75, 0.12, b);
+          vHat(tt + q * 0.75 + 0.375, 0.032, b);
+        }
+        vNoise(0.55, 0.055, tt, 6200, b, 0.5);
+      }
+      var sc = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+      var mel = [2, 3, 4, 3, 2, 1, 0, 1, 2, 4, 5, 4, 3, 2, 1, 2, 0, 2, 4, 3, 4, 5, 4, 2, 0, 2, 1, 0, 2, 4, 2, 0];
+      for (var m = 0; m < mel.length; m++) {
+        var g2 = m % 8 === 0 ? 0.09 : 0.068;
+        vTone({ f: sc[mel[m]], dur: 0.46, type: 'triangle', g: g2, dly: 0.55 + m * 0.44, dest: b, rev: 0.62, at: 0.025 });
+      }
+    }
+    function musicStopCeleb() {
+      if (celebMusicBus && ctx) {
+        var g = celebMusicBus, t = ctx.currentTime;
+        celebMusicBus = null;
+        try {
+          g.gain.cancelScheduledValues(t);
+          g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+        } catch (e) {}
+        setTimeout(function () { try { g.disconnect(); } catch (e) {} }, 3000);
+      }
+    }
+    function stopAll() { stopRoll(); stopCeleb(); musicStopCeleb(); mediaStopAll(); }
     function toggle() {
       on = !on;
       try { localStorage.setItem(LS_AUD, on ? '1' : '0'); } catch (e) {}
@@ -1973,3 +2193,4 @@
 </script>
 </body>
 </html>
+

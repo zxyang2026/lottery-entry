@@ -26,7 +26,7 @@
   body{
     color:var(--ink);
     font-family:"PingFang SC","Microsoft YaHei","Source Han Sans CN",system-ui,-apple-system,sans-serif;
-    background:#4a9fdd url("bg_main.jpg") center bottom / cover no-repeat;
+    background:#4a9fdd;
     overflow:hidden;
     -webkit-font-smoothing:antialiased;
   }
@@ -38,7 +38,7 @@
 
   /* ---------- 大屏 ---------- */
   #screen{
-    position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;
+    position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;background:url("bg_main.jpg") center bottom / cover no-repeat;
     padding:clamp(14px,1.5vw,30px) clamp(16px,2vw,44px) clamp(10px,1vw,20px);
     gap:clamp(10px,1.2vh,20px);
   }

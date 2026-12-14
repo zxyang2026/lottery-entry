@@ -969,8 +969,7 @@
     }
     /* 真实音乐：仓库同源优先，其次 CDN；都拿不到就回落到下面的实时合成 */
     var SRC = {
-      roll: ['audio/roll.m4a'],
-      reveal: ['audio/reveal.m4a'],
+      reveal: ['audio/cannon.wav'],
       win: ['audio/win.m4a']
     };
     var media = { roll: null, reveal: null, win: null };
@@ -994,7 +993,7 @@
       adopt();
       try { a.load(); } catch (e) {}
     }
-    ['roll', 'reveal', 'win'].forEach(function (k) { loadMedia(k, 0); });
+    ['reveal', 'win'].forEach(function (k) { loadMedia(k, 0); });
     function fadeTo(a, target, ms, done) {
       if (!a) { if (done) done(); return; }
       var from = a.volume, step = 40, n = Math.max(1, Math.round(ms / step)), i = 0;
@@ -1027,7 +1026,7 @@
       if (!r && !w) return false;
       if (r) {
         try { r.currentTime = 0; } catch (e) {}
-        r.volume = 0.62;
+        r.volume = 0.9;
         var pr = r.play();
         if (pr && pr.catch) pr.catch(function () {});
       }
@@ -1102,8 +1101,6 @@
     function rollStart() {
       if (!ensure() || !on) return;
       stopRoll(); stopCeleb(); mediaStopAll();
-      var hadMedia = mediaRoll(true);
-      musicRoll(hadMedia ? 0.45 : 0.95);
       return;
       var pad = ctx.createOscillator(), pg = ctx.createGain(), lp = ctx.createBiquadFilter();
       pad.type = 'sawtooth';
@@ -1493,7 +1490,7 @@
     }
 
     AUD.reveal();
-    setTimeout(function () { AUD.celebrate(); }, 380);
+    setTimeout(function () { AUD.celebrate(); }, 1500);
     burst();
     renderAll();
     persist();

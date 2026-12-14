@@ -627,7 +627,7 @@
 
   /* 房间号：手机端与大屏通过这个公共频道实时同步入场名单 */
   var ROOM = 'ctrip-sjh-20261207-m2q8';
-  var NT = 'https://ntfy.sh/' + ROOM;
+  var NT = 'https://ntfy.envs.net/' + ROOM; var NT_ALT = 'https://ntfy.sh/' + ROOM;
   var NTR = NT + '-res';
   var ENTRY_URL = 'https://zxyang2026.github.io/lottery-entry/';
   var LS_POOL = 'lottery-pool-v1';
@@ -1248,7 +1248,7 @@
     if (S.polling) return;
     S.polling = true;
     setInterval(function () {
-      fetch(NT + '/json?poll=1&since=' + S.lastPoll)
+      [NT, NT_ALT].forEach(function (base) { fetch(base + '/json?poll=1&since=' + S.lastPoll)
         .then(function (r) { return r.text(); })
         .then(function (txt) {
           var arr = String(txt || '').split(String.fromCharCode(10)).filter(Boolean).map(function (l) {
@@ -1259,7 +1259,7 @@
           S.lastPoll = Math.floor(Date.now() / 1000) + 1;
         })
         .catch(function () {});
-    }, 4000);
+    }); }, 4000);
   }
 
   /* ---------------- 二维码 ---------------- */

@@ -980,13 +980,18 @@
       var a = new Audio();
       a.preload = 'auto';
       a.src = SRC[key][i];
-      a.addEventListener('canplaythrough', function () {
-        if (!media[key]) {
-          if (key === 'roll') { a.loop = true; a.volume = 0; } else { a.volume = 0.5; }
-          media[key] = a;
-        }
+      function adopt() {
+        if (media[key]) return;
+        if (key === 'roll') { a.loop = true; a.volume = 0; } else { a.volume = 0.5; }
+        media[key] = a;
+      }
+      a.addEventListener('canplaythrough', adopt);
+      a.addEventListener('loadeddata', adopt);
+      a.addEventListener('error', function () {
+        if (media[key] === a) media[key] = null;
+        loadMedia(key, i + 1);
       });
-      a.addEventListener('error', function () { loadMedia(key, i + 1); });
+      adopt();
       try { a.load(); } catch (e) {}
     }
     ['roll', 'reveal', 'win'].forEach(function (k) { loadMedia(k, 0); });
@@ -1006,7 +1011,9 @@
         try { a.currentTime = 0; } catch (e) {}
         a.volume = 0;
         var p = a.play();
-        if (p && p.then) p.then(function () { fadeTo(a, 0.55, 900); }).catch(function () {});
+        if (p && p.then) p.then(function () { fadeTo(a, 0.55, 900); }).catch(function () {
+          if (mRollBus && ctx) { try { mRollBus.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 0.5); } catch (e2) {} }
+        });
       }
       return true;
     }
@@ -1096,7 +1103,7 @@
       if (!ensure() || !on) return;
       stopRoll(); stopCeleb(); mediaStopAll();
       var hadMedia = mediaRoll(true);
-      musicRoll(hadMedia ? 0.52 : 0.95);
+      musicRoll(hadMedia ? 0.45 : 0.95);
       return;
       var pad = ctx.createOscillator(), pg = ctx.createGain(), lp = ctx.createBiquadFilter();
       pad.type = 'sawtooth';

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preload" as="image" href="bg_main.jpg">
-<meta name="description" content="携程商家会现场抽奖大屏：两轮各 5 个奖品，微信扫码入场，滚动开奖。">
+<meta name="description" content="携程商家会现场抽奖大屏：第一轮 10 个、第二轮 5 个奖品，微信扫码入场，滚动开奖。">
 <title>携程商家会 · 幸运抽奖</title>
 <style>
   :root{
@@ -108,7 +108,7 @@
   .btn-mini:hover{color:var(--ink);background:rgba(255,255,255,.85)}
   .btn-mini.armed{color:#b3261e;border-color:rgba(200,60,50,.45);background:rgba(255,235,232,.85)}
 
-  .prizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1vw,18px)}
+  .prizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1vw,18px)} .prizes[data-n="10"]{gap:clamp(7px,.85vw,14px)} .prizes[data-n="10"] .prize{min-height:0;padding:clamp(7px,.75vw,13px);border-radius:13px;gap:.1em} .prizes[data-n="10"] .prize .gift{height:clamp(46px,7.2vh,92px);margin:2px auto 0} .prizes[data-n="10"] .prize .p-name{font-size:clamp(11px,.9vw,16px)} .prizes[data-n="10"] .prize .p-win{font-size:clamp(13px,1.05vw,19px)} .prizes[data-n="10"] .prize .p-win.pending{font-size:clamp(10px,.8vw,14px)} .prizes[data-n="10"] .prize .p-sep{width:18px;margin:3px auto 3px} .prizes[data-n="10"] .prize .p-hotel{font-size:clamp(9px,.7vw,11px)}
   .prize{
     position:relative;overflow:hidden;border-radius:16px;padding:clamp(10px,1.1vw,20px);
     text-align:center;
@@ -467,7 +467,7 @@
     <div class="brand">
       <div class="titles">
         <h1>携程商家会 · 幸运抽奖</h1>
-        <p>微信扫码入场 · 两轮惊喜 · 每轮 5 位中奖人</p>
+        <p>微信扫码入场 · 第一轮 10 位 · 第二轮 5 位</p>
       </div>
     </div>
     <div class="rounds">
@@ -640,7 +640,7 @@
 
   var S = {
     round: 1,
-    prizes: [mkPrizes(), mkPrizes()],
+    prizes: [mkPrizes(10), mkPrizes(5)],
     pool: [],
     rolling: false,
     timer: null,
@@ -661,8 +661,8 @@
     if (qp && /^https?:\/\//i.test(qp)) QR_OVERRIDE = qp;
   } catch (e) {}
 
-  function mkPrizes() {
-    return ['中奖人1', '中奖人2', '中奖人3', '中奖人4', '中奖人5'].map(function (n) {
+  function mkPrizes(n) {
+    return ['中奖人1', '中奖人2', '中奖人3', '中奖人4', '中奖人5', '中奖人6', '中奖人7', '中奖人8', '中奖人9', '中奖人10'].slice(0, n).map(function (name) {
       return { name: n, winner: null };
     });
   }
@@ -700,7 +700,7 @@
   /* ---------------- 渲染 ---------------- */
 
   function renderPrizes() {
-    var host = $('prizes');
+    var host = $('prizes'); host.setAttribute('data-n', String(curPrizes().length));
     var ps = curPrizes();
     var idx = nextIndex();
     host.innerHTML = '';
@@ -710,7 +710,7 @@
 
       var idxEl = document.createElement('div');
       idxEl.className = 'p-idx';
-      idxEl.textContent = '0' + (i + 1);
+      idxEl.textContent = (i + 1 < 10 ? '0' : '') + (i + 1);
 
       var giftEl = document.createElement('img');
       giftEl.className = 'gift';
@@ -941,7 +941,7 @@
   }
 
   function showIdle() {
-    var how = '一次开出 5 位中奖人';
+    var how = '一次开出 ' + curPrizes().length + ' 位中奖人';
     $('rollHint').textContent = S.pool.length
       ? '按空格或点击按钮，' + how
       : '扫码入场后，按空格或点击按钮开奖';
@@ -972,8 +972,8 @@
       $('rollHint').textContent = '滚动中… 点击「停止」开出第 ' + pos + ' 位中奖人';
       $('prizeLabel').textContent = '正在抽第 ' + pos + ' 位中奖人';
     } else {
-      $('rollHint').textContent = '滚动中… 点击「停止」一次性开出 5 位中奖人';
-      $('prizeLabel').textContent = '本轮抽取 5 位中奖人';
+      $('rollHint').textContent = '滚动中… 点击「停止」一次性开出 ' + curPrizes().length + ' 位中奖人';
+      $('prizeLabel').textContent = '本轮抽取 ' + curPrizes().length + ' 位中奖人';
     }
 
     renderPrizes();
@@ -1020,7 +1020,7 @@
       $('rollHint').textContent = '恭喜第 ' + (idx + 1) + ' 位中奖人！' +
         (left ? '本轮还剩 ' + left + ' 位未开' : '本轮已全部开出');
     } else {
-      var need = Math.min(5 - idx, el.length);
+      var need = Math.min(curPrizes().length - idx, el.length);
       for (var i = 0; i < need; i++) {
         var pp = curPrizes()[idx + i];
         pp.winner = el[i].name;

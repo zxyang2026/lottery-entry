@@ -770,7 +770,7 @@
     } else {
       $('prizeLabel').textContent = idx < 0
         ? '本轮已全部开奖'
-        : (S.round === 1
+        : (false
           ? '本轮还剩 ' + (ps.length - wonCount) + ' 位未开奖'
           : '本轮抽取 ' + (ps.length - wonCount) + ' 位中奖人');
     }
@@ -786,7 +786,7 @@
       btn.textContent = S.round === 1 ? '进入第二轮' : '本轮已开完';
       btn.disabled = S.round !== 1;
     } else {
-      btn.textContent = S.round === 1 ? ('抽第 ' + (idx + 1) + ' 位') : '开始抽奖';
+      btn.textContent = '开始抽奖';
       btn.disabled = false;
     }
   }
@@ -941,7 +941,7 @@
   }
 
   function showIdle() {
-    var how = S.round === 1 ? '一位一位开出中奖人' : '一次开出 5 位中奖人';
+    var how = '一次开出 5 位中奖人';
     $('rollHint').textContent = S.pool.length
       ? '按空格或点击按钮，' + how
       : '扫码入场后，按空格或点击按钮开奖';
@@ -966,7 +966,7 @@
     btn.textContent = '停 止';
     btn.disabled = false;
     btn.classList.add('is-stop');
-    var step = S.round === 1;
+    var step = false;
     var pos = idx + 1;
     if (step) {
       $('rollHint').textContent = '滚动中… 点击「停止」开出第 ' + pos + ' 位中奖人';
@@ -1011,7 +1011,7 @@
     var el = shuffled(eligible());
     if (idx < 0 || !el.length) { renderAll(); return; }
 
-    if (S.round === 1) {
+    if (false) {
       var p = curPrizes()[idx];
       p.winner = el[0].name;
       S.won[el[0].key] = true;

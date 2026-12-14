@@ -85,8 +85,8 @@
 <script>
 (function () {
   var ROOM = 'ctrip-sjh-20261207-m2q8';
-  var NT = 'https://ntfy.sh/' + ROOM;
-  var NTR = 'https://ntfy.sh/' + ROOM + '-res';
+  var NT = 'https://ntfy.envs.net/' + ROOM;
+  var NTR = 'https://ntfy.envs.net/' + ROOM + '-res'; var NT_ALT = 'https://ntfy.sh/' + ROOM;
 
   var res = document.getElementById('res');
   var last = '';
@@ -152,7 +152,7 @@
     if (!n) { err.textContent = '请填写姓名'; return; }
     btn.disabled = true;
     btn.textContent = '正在入场…';
-    var payload = JSON.stringify({ n: n, d: d, t: Date.now() });
+    var payload = JSON.stringify({ n: n, d: d, t: Date.now() }); fetch(NT_ALT, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'JOIN:' + payload }).catch(function () {});
     fetch(NT, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },

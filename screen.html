@@ -1095,8 +1095,8 @@
     function rollStart() {
       if (!ensure() || !on) return;
       stopRoll(); stopCeleb(); mediaStopAll();
-      if (mediaRoll(true)) return;
-      musicRoll();
+      var hadMedia = mediaRoll(true);
+      musicRoll(hadMedia ? 0.52 : 0.95);
       return;
       var pad = ctx.createOscillator(), pg = ctx.createGain(), lp = ctx.createBiquadFilter();
       pad.type = 'sawtooth';
@@ -1273,12 +1273,13 @@
       }
       return made;
     }
-    function musicRoll() {
+    function musicRoll(lvl) {
       if (!ctx || !on) return;
       musicStopRoll();
+      var top = lvl == null ? 0.95 : lvl;
       var b = ctx.createGain();
       b.gain.setValueAtTime(0.0001, ctx.currentTime);
-      b.gain.linearRampToValueAtTime(0.95, ctx.currentTime + 1.1);
+      b.gain.linearRampToValueAtTime(top, ctx.currentTime + 1.1);
       b.connect(master);
       mRollBus = b;
       mRollOscs = vPad([55, 82.41, 110, 164.81], 900, 0, 0.1, b, 0.45, 1.2);
@@ -1297,6 +1298,7 @@
           }
         }
         if (step % 8 === 0) vHat(0, 0.05, bb);
+        if (step > 10) vSnare(0.16, 0.03 + fast * 0.07, bb);
       }, 300);
     }
     function musicStopRoll() {

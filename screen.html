@@ -770,7 +770,7 @@
     } else {
       $('prizeLabel').textContent = idx < 0
         ? '本轮已全部开奖'
-        : '本轮抽取 ' + (curPrizes().length - wonCount) + ' 位中奖人';
+        : '本轮还剩 ' + (ps.length - wonCount) + ' 位未开奖';
     }
 
     var tabs = document.querySelectorAll('.round-tab');
@@ -784,7 +784,7 @@
       btn.textContent = S.round === 1 ? '进入第二轮' : '本轮已开完';
       btn.disabled = S.round !== 1;
     } else {
-      btn.textContent = '开始抽奖';
+      btn.textContent = '抽第 ' + (idx + 1) + ' 位';
       btn.disabled = false;
     }
   }
@@ -940,8 +940,8 @@
 
   function showIdle() {
     $('rollHint').textContent = S.pool.length
-      ? '按空格或点击「开始抽奖」'
-      : '扫码入场后，按空格或点击「开始抽奖」';
+      ? '按空格或点击按钮，一位一位开出中奖人'
+      : '扫码入场后，按空格或点击按钮开奖';
   }
 
   function startRoll() {
@@ -963,20 +963,18 @@
     btn.textContent = '停 止';
     btn.disabled = false;
     btn.classList.add('is-stop');
-    $('rollHint').textContent = '滚动中… 点击「停止」一次性开出 5 位中奖人';
-    $('prizeLabel').textContent = '本轮抽取 5 位中奖人';
+    var pos = idx + 1;
+    $('rollHint').textContent = '滚动中… 点击「停止」开出第 ' + pos + ' 位中奖人';
+    $('prizeLabel').textContent = '正在抽第 ' + pos + ' 位中奖人';
 
     renderPrizes();
     var winCells = document.querySelectorAll('#prizes .p-win');
-    var hotelCells = document.querySelectorAll('#prizes .p-hotel');
+    var cell = winCells[idx] || null;
+    if (cell) cell.classList.remove('pending');
     var pool = el;
     S.timer = setInterval(function () {
-      var picks = shuffled(pool);
-      for (var i = 0; i < winCells.length; i++) {
-        winCells[i].classList.remove('pending');
-        winCells[i].textContent = picks[i % picks.length].name;
-      }
-      for (var j = 0; j < hotelCells.length; j++) hotelCells[j].textContent = '';
+      if (!cell) return;
+      cell.textContent = pool[randInt(pool.length)].name;
     }, 80);
   }
 
@@ -992,14 +990,14 @@
     var el = shuffled(eligible());
     if (idx < 0 || !el.length) { renderAll(); return; }
 
-    var need = Math.min(5 - idx, el.length);
-    for (var i = 0; i < need; i++) {
-      var p = curPrizes()[idx + i];
-      p.winner = el[i].name;
-      S.won[el[i].key] = true;
-    }
+    var p = curPrizes()[idx];
+    p.winner = el[0].name;
+    S.won[el[0].key] = true;
+    S.revealIdx = idx;
 
-    $('rollHint').textContent = '恭喜！本轮 ' + need + ' 位中奖人已产生';
+    var left = curPrizes().filter(function (x) { return !x.winner; }).length;
+    $('rollHint').textContent = '恭喜第 ' + (idx + 1) + ' 位中奖人！' +
+      (left ? '本轮还剩 ' + left + ' 位未开' : '本轮已全部开出');
 
     burst();
     renderAll();

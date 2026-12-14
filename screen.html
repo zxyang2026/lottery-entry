@@ -770,7 +770,9 @@
     } else {
       $('prizeLabel').textContent = idx < 0
         ? '本轮已全部开奖'
-        : '本轮还剩 ' + (ps.length - wonCount) + ' 位未开奖';
+        : (S.round === 1
+          ? '本轮还剩 ' + (ps.length - wonCount) + ' 位未开奖'
+          : '本轮抽取 ' + (ps.length - wonCount) + ' 位中奖人');
     }
 
     var tabs = document.querySelectorAll('.round-tab');
@@ -784,7 +786,7 @@
       btn.textContent = S.round === 1 ? '进入第二轮' : '本轮已开完';
       btn.disabled = S.round !== 1;
     } else {
-      btn.textContent = '抽第 ' + (idx + 1) + ' 位';
+      btn.textContent = S.round === 1 ? ('抽第 ' + (idx + 1) + ' 位') : '开始抽奖';
       btn.disabled = false;
     }
   }
@@ -939,8 +941,9 @@
   }
 
   function showIdle() {
+    var how = S.round === 1 ? '一位一位开出中奖人' : '一次开出 5 位中奖人';
     $('rollHint').textContent = S.pool.length
-      ? '按空格或点击按钮，一位一位开出中奖人'
+      ? '按空格或点击按钮，' + how
       : '扫码入场后，按空格或点击按钮开奖';
   }
 
@@ -963,19 +966,37 @@
     btn.textContent = '停 止';
     btn.disabled = false;
     btn.classList.add('is-stop');
+    var step = S.round === 1;
     var pos = idx + 1;
-    $('rollHint').textContent = '滚动中… 点击「停止」开出第 ' + pos + ' 位中奖人';
-    $('prizeLabel').textContent = '正在抽第 ' + pos + ' 位中奖人';
+    if (step) {
+      $('rollHint').textContent = '滚动中… 点击「停止」开出第 ' + pos + ' 位中奖人';
+      $('prizeLabel').textContent = '正在抽第 ' + pos + ' 位中奖人';
+    } else {
+      $('rollHint').textContent = '滚动中… 点击「停止」一次性开出 5 位中奖人';
+      $('prizeLabel').textContent = '本轮抽取 5 位中奖人';
+    }
 
     renderPrizes();
     var winCells = document.querySelectorAll('#prizes .p-win');
-    var cell = winCells[idx] || null;
-    if (cell) cell.classList.remove('pending');
+    var hotelCells = document.querySelectorAll('#prizes .p-hotel');
     var pool = el;
-    S.timer = setInterval(function () {
-      if (!cell) return;
-      cell.textContent = pool[randInt(pool.length)].name;
-    }, 80);
+    if (step) {
+      var cell = winCells[idx] || null;
+      if (cell) cell.classList.remove('pending');
+      S.timer = setInterval(function () {
+        if (!cell) return;
+        cell.textContent = pool[randInt(pool.length)].name;
+      }, 80);
+    } else {
+      S.timer = setInterval(function () {
+        var picks = shuffled(pool);
+        for (var i = 0; i < winCells.length; i++) {
+          winCells[i].classList.remove('pending');
+          winCells[i].textContent = picks[i % picks.length].name;
+        }
+        for (var j = 0; j < hotelCells.length; j++) hotelCells[j].textContent = '';
+      }, 80);
+    }
   }
 
   function stopRoll() {
@@ -990,14 +1011,24 @@
     var el = shuffled(eligible());
     if (idx < 0 || !el.length) { renderAll(); return; }
 
-    var p = curPrizes()[idx];
-    p.winner = el[0].name;
-    S.won[el[0].key] = true;
-    S.revealIdx = idx;
-
-    var left = curPrizes().filter(function (x) { return !x.winner; }).length;
-    $('rollHint').textContent = '恭喜第 ' + (idx + 1) + ' 位中奖人！' +
-      (left ? '本轮还剩 ' + left + ' 位未开' : '本轮已全部开出');
+    if (S.round === 1) {
+      var p = curPrizes()[idx];
+      p.winner = el[0].name;
+      S.won[el[0].key] = true;
+      S.revealIdx = idx;
+      var left = curPrizes().filter(function (x) { return !x.winner; }).length;
+      $('rollHint').textContent = '恭喜第 ' + (idx + 1) + ' 位中奖人！' +
+        (left ? '本轮还剩 ' + left + ' 位未开' : '本轮已全部开出');
+    } else {
+      var need = Math.min(5 - idx, el.length);
+      for (var i = 0; i < need; i++) {
+        var pp = curPrizes()[idx + i];
+        pp.winner = el[i].name;
+        S.won[el[i].key] = true;
+      }
+      S.revealIdx = null;
+      $('rollHint').textContent = '恭喜！本轮 ' + need + ' 位中奖人已产生';
+    }
 
     burst();
     renderAll();
